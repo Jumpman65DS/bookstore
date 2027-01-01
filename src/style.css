@@ -115,11 +115,13 @@ button, input { font: inherit; }
   position: absolute;
   z-index: 2;
   top: 50%;
-  right: max(1.1rem, 5.5%);
-  width: min(22.5rem, 36vw);
-  max-height: min(34rem, calc(100vh - 5.5rem));
+  left: calc(50% + 0.7rem);
+  right: auto;
+  width: min(19.25rem, calc(50vw - 2.4rem));
+  max-width: calc(100vw - 1.4rem);
+  max-height: min(32rem, calc(100vh - 2.4rem));
   overflow: auto;
-  transform: translateY(-46%);
+  transform: translateY(-50%);
   background:
     linear-gradient(180deg, rgba(74, 52, 34, 0.96), rgba(36, 26, 18, 0.96));
   border: 1px solid rgba(196, 164, 106, 0.5);
@@ -219,6 +221,7 @@ button, input { font: inherit; }
     left: 0.6rem;
     bottom: 0.6rem;
     width: auto;
+    max-width: none;
     max-height: 40vh;
     transform: none;
   }

@@ -157,6 +157,17 @@ export function createCoverLibrary() {
     }
   }
 
+  function aspect(bookId) {
+    const entry = entries.get(bookId);
+    if (entry?.image?.naturalWidth && entry.image?.naturalHeight) {
+      return entry.image.naturalWidth / entry.image.naturalHeight;
+    }
+    if (entry?.image?.width && entry.image?.height) {
+      return entry.image.width / entry.image.height;
+    }
+    return 2 / 3;
+  }
+
   function stats() {
     let high = 0;
     let mid = 0;
@@ -169,7 +180,7 @@ export function createCoverLibrary() {
     return { bytes, high, mid, low, books: entries.size };
   }
 
-  return { bind, unbind, setDim, update, stats, ensure };
+  return { bind, unbind, setDim, update, stats, ensure, aspect };
 }
 
 function coverUrl(path) {

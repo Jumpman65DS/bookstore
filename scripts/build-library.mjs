@@ -14,6 +14,7 @@ const exportDir = join(root, "data", "librarything");
 const booksOut = join(root, "public", "data", "books.json");
 const reportOut = join(root, "public", "data", "parse-report.json");
 const cachePath = join(root, "data", "cover-cache.json");
+const overridesPath = join(root, "data", "cover-overrides.json");
 const coverDir = join(root, "public", "covers");
 
 const parsed = parseReadingLogFile(logPath);
@@ -37,6 +38,7 @@ merged.books.sort((a, b) => a.title.localeCompare(b.title));
 const coverStats = await fetchCovers(merged.books, {
   coverDir,
   cachePath,
+  overridesPath,
   offline,
 });
 

@@ -31,6 +31,8 @@ export function createInspector({ storeCamera, onClosed }) {
     book: null,
     mesh: null,
     coverMaterial: null,
+    spineMaterial: null,
+    backMaterial: null,
     textures: [],
     yaw: REST_YAW,
     pitch: 0.02,
@@ -59,8 +61,8 @@ export function createInspector({ storeCamera, onClosed }) {
       state.restScale = width < 520 ? 0.68 : 0.8;
     } else {
       camera.position.z = 2.05;
-      state.rest.set(width < 1100 ? -0.42 : -0.48, -0.02, 0);
-      state.restScale = width < 1100 ? 0.96 : 1.04;
+      state.rest.set(width < 1100 ? -0.3 : -0.34, -0.02, 0);
+      state.restScale = width < 1100 ? 0.92 : 1.02;
     }
   }
 
@@ -183,6 +185,8 @@ export function createInspector({ storeCamera, onClosed }) {
       state.mesh = null;
     }
     state.coverMaterial = null;
+    state.spineMaterial = null;
+    state.backMaterial = null;
     state.textures.forEach((texture) => texture.dispose());
     state.textures = [];
   }
@@ -192,94 +196,145 @@ export function createInspector({ storeCamera, onClosed }) {
     const width = 0.5;
     const height = 0.76;
     const depth = 0.13;
+    const palette = {
+      spine: book.spineColor || "#6b4428",
+      back: book.spineColor || "#6b4428",
+      ink: "#fff6e4",
+    };
     const pages = pageTexture();
-    const spine = spineTexture(book);
-    const back = backTexture(book);
+    const spine = spineTexture(book, palette);
+    const back = backTexture(book, palette);
     const cover = makeGeneratedTexture(book, 512, 768);
     state.textures.push(pages, spine, back, cover);
 
     const coverMaterial = new THREE.MeshBasicMaterial({ map: cover, toneMapped: false });
+    const spineMaterial = new THREE.MeshStandardMaterial({ map: spine, roughness: 0.62 });
+    const backMaterial = new THREE.MeshStandardMaterial({ map: back, roughness: 0.68 });
     state.coverMaterial = coverMaterial;
+    state.spineMaterial = spineMaterial;
+    state.backMaterial = backMaterial;
     const materials = [
       new THREE.MeshStandardMaterial({ map: pages, roughness: 0.88 }),
-      new THREE.MeshStandardMaterial({ map: spine, roughness: 0.62 }),
+      spineMaterial,
       new THREE.MeshStandardMaterial({ map: pages, roughness: 0.9 }),
       new THREE.MeshStandardMaterial({ map: pages, roughness: 0.9 }),
       coverMaterial,
-      new THREE.MeshStandardMaterial({ map: back, roughness: 0.68 }),
+      backMaterial,
     ];
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), materials);
     group.add(mesh);
-    loadCover(book, coverMaterial);
+    loadCover(book, coverMaterial, palette);
     return group;
   }
 
-  function loadCover(book, material) {
+  function loadCover(book, material, palette) {
     if (!book.cover) return;
     const token = state.loadToken;
     const image = new Image();
     image.onload = () => {
       if (token !== state.loadToken || state.coverMaterial !== material) return;
-      const texture = new THREE.Texture(image);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = 4;
-      texture.needsUpdate = true;
+      const sampled = sampleCoverColors(image);
+      palette.spine = sampled.spine;
+      palette.back = sampled.back;
+      palette.ink = sampled.ink;
+      const texture = letterboxCover(image, 0.5 / 0.76, sampled.spine);
       state.textures.push(texture);
       material.map = texture;
       material.needsUpdate = true;
+      if (state.spineMaterial) {
+        const spine = spineTexture(book, palette);
+        state.textures.push(spine);
+        state.spineMaterial.map = spine;
+        state.spineMaterial.needsUpdate = true;
+      }
+      if (state.backMaterial) {
+        const back = backTexture(book, palette);
+        state.textures.push(back);
+        state.backMaterial.map = back;
+        state.backMaterial.needsUpdate = true;
+      }
     };
     image.src = new URL(book.cover.replace(/^\.\//, ""), document.baseURI).href;
   }
 
-  function spineTexture(book) {
+  function letterboxCover(image, faceAspect, fill) {
+    const height = 768;
+    const width = Math.max(1, Math.round(height * faceAspect));
+    const canvasEl = document.createElement("canvas");
+    canvasEl.width = width;
+    canvasEl.height = height;
+    const ctx = canvasEl.getContext("2d");
+    ctx.fillStyle = fill;
+    ctx.fillRect(0, 0, width, height);
+    const scale = Math.min(width / image.width, height / image.height);
+    const drawW = image.width * scale;
+    const drawH = image.height * scale;
+    ctx.drawImage(image, (width - drawW) / 2, (height - drawH) / 2, drawW, drawH);
+    return canvasTexture(canvasEl);
+  }
+
+  function sampleCoverColors(image) {
+    const canvasEl = document.createElement("canvas");
+    canvasEl.width = 36;
+    canvasEl.height = 54;
+    const ctx = canvasEl.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(image, 0, 0, 36, 54);
+    const pixels = ctx.getImageData(0, 0, 36, 54).data;
+    const edge = averageRegion(pixels, 36, 54, 0, 0, 4, 54);
+    const overall = averageRegion(pixels, 36, 54, 0, 0, 36, 54);
+    const spine = rgbHex(mix(edge, overall, 0.35));
+    const back = rgbHex(mix(edge, overall, 0.55));
+    return { spine, back, ink: contrastInk(spine) };
+  }
+
+  function spineTexture(book, palette) {
     const canvasEl = document.createElement("canvas");
     canvasEl.width = 160;
     canvasEl.height = 640;
     const ctx = canvasEl.getContext("2d");
-    ctx.fillStyle = book.spineColor || "#6b4428";
+    ctx.fillStyle = palette.spine;
     ctx.fillRect(0, 0, 160, 640);
-    ctx.fillStyle = "rgba(255, 244, 220, 0.16)";
+    ctx.fillStyle = palette.ink;
+    ctx.globalAlpha = 0.18;
     ctx.fillRect(10, 18, 140, 604);
-    ctx.fillStyle = "#fff6e4";
+    ctx.globalAlpha = 1;
     ctx.save();
     ctx.translate(80, 320);
-    ctx.rotate(-Math.PI / 2);
+    // Canvas +90° sends the reading direction downward, so the title reads top to bottom.
+    ctx.rotate(Math.PI / 2);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    ctx.fillStyle = palette.ink;
     ctx.font = "bold 46px Georgia";
-    ctx.fillText(book.title || "Untitled", 20, -18, 540);
+    ctx.fillText(book.title || "Untitled", 0, -16, 540);
     ctx.font = "32px Georgia";
-    ctx.fillStyle = "rgba(255, 244, 220, 0.92)";
-    ctx.fillText(book.author || "", 20, 26, 540);
+    ctx.globalAlpha = 0.92;
+    ctx.fillText(book.author || "", 0, 24, 540);
     ctx.restore();
-    const flipped = document.createElement("canvas");
-    flipped.width = canvasEl.width;
-    flipped.height = canvasEl.height;
-    const flip = flipped.getContext("2d");
-    flip.translate(flipped.width, 0);
-    flip.scale(-1, 1);
-    flip.drawImage(canvasEl, 0, 0);
-    return canvasTexture(flipped);
+    return canvasTexture(canvasEl);
   }
 
-  function backTexture(book) {
+  function backTexture(book, palette) {
     const canvasEl = document.createElement("canvas");
     canvasEl.width = 320;
     canvasEl.height = 480;
     const ctx = canvasEl.getContext("2d");
-    ctx.fillStyle = book.spineColor || "#6b4428";
+    ctx.fillStyle = palette.back;
     ctx.fillRect(0, 0, 320, 480);
-    ctx.strokeStyle = "rgba(255, 236, 200, 0.72)";
+    ctx.strokeStyle = palette.ink;
+    ctx.globalAlpha = 0.72;
     ctx.lineWidth = 10;
     ctx.strokeRect(18, 18, 284, 444);
-    ctx.fillStyle = "#fff6e4";
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = palette.ink;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = "bold 28px Georgia";
     wrapCenter(ctx, book.title || "Untitled", 160, 210, 250, 34);
     ctx.font = "22px Georgia";
-    ctx.fillStyle = "rgba(255, 244, 220, 0.9)";
+    ctx.globalAlpha = 0.9;
     ctx.fillText(book.author || "", 160, 300, 250);
+    ctx.globalAlpha = 1;
     return canvasTexture(canvasEl);
   }
 
@@ -295,6 +350,48 @@ export function createInspector({ storeCamera, onClosed }) {
       ctx.fillRect(0, y, 64, 1);
     }
     return canvasTexture(canvasEl);
+  }
+
+  function averageRegion(pixels, width, height, x0, y0, w, h) {
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    let count = 0;
+    const x1 = Math.min(width, x0 + w);
+    const y1 = Math.min(height, y0 + h);
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const i = (y * width + x) * 4;
+        r += pixels[i];
+        g += pixels[i + 1];
+        b += pixels[i + 2];
+        count++;
+      }
+    }
+    if (!count) return { r: 107, g: 68, b: 40 };
+    return { r: r / count, g: g / count, b: b / count };
+  }
+
+  function mix(a, b, amount) {
+    return {
+      r: a.r * (1 - amount) + b.r * amount,
+      g: a.g * (1 - amount) + b.g * amount,
+      b: a.b * (1 - amount) + b.b * amount,
+    };
+  }
+
+  function rgbHex(color) {
+    const hex = (value) => Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, "0");
+    return `#${hex(color.r)}${hex(color.g)}${hex(color.b)}`;
+  }
+
+  function contrastInk(hex) {
+    const value = hex.replace("#", "");
+    const r = parseInt(value.slice(0, 2), 16);
+    const g = parseInt(value.slice(2, 4), 16);
+    const b = parseInt(value.slice(4, 6), 16);
+    const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    return lum > 0.62 ? "#2a1c12" : "#fff6e4";
   }
 
   function canvasTexture(canvasEl) {

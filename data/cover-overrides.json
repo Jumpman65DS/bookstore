@@ -1,0 +1,44 @@
+{
+  "project-hail-mary-andy-weir": {
+    "isbn": "9780593135204",
+    "note": "US Ballantine edition"
+  },
+  "heaven-randy-alcorn": {
+    "isbn": "9781414303710",
+    "note": "US Tyndale edition"
+  },
+  "study-of-shattered-spells-josiah-degraaf": {
+    "isbn": "9781966510024",
+    "url": "https://m.media-amazon.com/images/P/1966510020.01.LZZZZZZZ.jpg",
+    "note": "Paperback cover, Andreia Press"
+  },
+  "time-super-mario-special-time": {
+    "isbn": "9781547867455",
+    "url": "https://archive.org/download/time-special-edition-super-mario-2025/page/cover_w800.jpg",
+    "note": "TIME Super Mario special edition cover"
+  },
+  "on-revision-william-germano": {
+    "isbn": "9780226410654",
+    "note": "University of Chicago Press"
+  },
+  "champions-of-force-kevin-j-anderson": {
+    "isbn": "9780553298024",
+    "coverId": 369293,
+    "note": "Bantam Spectra edition"
+  },
+  "implacable-jack-campbell": {
+    "isbn": "9780593199022",
+    "url": "https://m.media-amazon.com/images/P/0593199022.01.LZZZZZZZ.jpg",
+    "note": "Ace edition"
+  },
+  "lies-that-go-unchallenged-in-popular-culture-charles-colson": {
+    "coverId": 759003,
+    "isbn": "9781414301662",
+    "note": "Tyndale edition"
+  },
+  "aristophanes-wasps-and-other-plays-aristophanes": {
+    "isbn": "9780674991972",
+    "url": "https://covers.openlibrary.org/b/isbn/9780674991972-L.jpg?default=false",
+    "note": "Loeb Classical Library edition"
+  }
+}

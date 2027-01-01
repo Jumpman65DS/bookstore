@@ -174,7 +174,7 @@ function placeCover(book, bay, slot, section) {
   const row = Math.floor(slot / COLS);
   const z = frame.z0 + BAY_PAD + col * (COVER_W + GAP_X) + COVER_W / 2;
   const y = rowCenterY(row);
-  const x = frame.rackX + frame.facing * (RACK_D / 2 + 0.03);
+  const x = frame.rackX + frame.facing * (RACK_D / 2 + 0.062);
   return {
     book,
     section,

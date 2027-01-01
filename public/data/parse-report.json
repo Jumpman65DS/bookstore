@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2027-01-01T06:28:45.053Z",
+  "generatedAt": "2027-01-01T18:18:49.107Z",
   "source": "reading-log",
   "seededFromLog": 239,
   "libraryThingRows": 0,
   "shelved": 239,
   "covers": {
     "fetched": 0,
-    "cached": 219,
-    "generated": 20,
+    "cached": 239,
+    "generated": 0,
     "skipped": 0,
     "total": 239
   },
@@ -47,26 +47,5 @@
     }
   ],
   "missingAuthor": [],
-  "generatedCovers": [
-    "A Study of Shattered Spells",
-    "Birds",
-    "Champions of the Force",
-    "Communist Manifesto",
-    "Destiny's Way",
-    "Dominion",
-    "Founding Father",
-    "Frogs",
-    "Iliad",
-    "Implacable",
-    "Lies That Go Unchallenged in Popular Culture",
-    "Odyssey",
-    "On Revision",
-    "Relentless",
-    "Tactics",
-    "The Annals of America, Vol. 2",
-    "The Cardinal of the Kremlin",
-    "The Gift of Art",
-    "The Last Days of Socrates",
-    "TIME Super Mario special"
-  ]
+  "generatedCovers": []
 }

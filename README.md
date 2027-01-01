@@ -31,7 +31,7 @@ npm run data
 npm run dev
 ```
 
-`npm run data` looks up covers on Open Library by ISBN when the export has one, otherwise by title and author. It stores the large cover when Open Library has one. Results are cached in `data/cover-cache.json` and `public/covers/`, so a later rebuild does not repeat the same lookups. Books with no usable cover get a generated cover with the title and author.
+`npm run data` looks up an English cover for each book. It prefers Open Library editions marked `eng`, with US or UK publishers first, then Google Books with `printType=books&langRestrict=en`. A pin in `data/cover-overrides.json` wins over both: set an ISBN, an Open Library cover id, or a direct image URL for that book id. Results are cached in `data/cover-cache.json` and `public/covers/`, so a later rebuild does not repeat the same lookups. Books with no usable cover get a generated cover with the title and author.
 
 To use only the LibraryThing export and ignore the reading log:
 

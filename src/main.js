@@ -315,9 +315,34 @@ function buildCovers(placements) {
     );
     back.position.z = -0.012;
     group.add(back);
+    group.userData.cover = mesh;
+    group.userData.back = back;
     shelfGroup.add(group);
     coverGroups.push(group);
     shelfGroup.add(makeTag(item));
+  });
+}
+
+function fitShelfCovers() {
+  state.placements.forEach((item, index) => {
+    const group = coverGroups[index];
+    if (!group?.userData.cover) return;
+    const aspect = covers.aspect(item.book.id) || 2 / 3;
+    let height = item.height;
+    let width = height * aspect;
+    if (width > item.width) {
+      width = item.width;
+      height = width / aspect;
+    }
+    const key = `${width.toFixed(4)}x${height.toFixed(4)}`;
+    const mesh = group.userData.cover;
+    if (mesh.userData.fitKey === key) return;
+    mesh.geometry.dispose();
+    mesh.geometry = new THREE.PlaneGeometry(width, height);
+    const back = group.userData.back;
+    back.geometry.dispose();
+    back.geometry = new THREE.BoxGeometry(width * 0.98, height * 0.98, 0.014);
+    mesh.userData.fitKey = key;
   });
 }
 
@@ -606,6 +631,7 @@ function tick() {
   if (coverClock > 0.12) {
     coverClock = 0;
     covers.update(camera, state.placements);
+    fitShelfCovers();
   }
 
   if (inspecting) {
