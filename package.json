@@ -1,0 +1,21 @@
+{
+  "name": "shelf-walk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A walkable 3D bookstore for Joel Brenneman's reading log.",
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/build-library.mjs",
+    "data:offline": "node scripts/build-library.mjs --offline",
+    "dev": "vite",
+    "build": "node scripts/build-library.mjs --offline && vite build",
+    "preview": "vite preview",
+    "test": "node scripts/test-import.mjs"
+  },
+  "dependencies": {
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "vite": "^7.3.8"
+  }
+}

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="description" content="Walk Joel Brenneman's bookstore. Browse shelves, search titles, and open a book for its cover and reading notes." />
+    <link rel="icon" href="./favicon.svg" />
+    <title>Corner Stacks</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="Walkable bookstore"></canvas>
+
+      <header id="hud">
+        <div class="brand">
+          <strong>Corner Stacks</strong>
+          <span id="book-count">Loading shelves…</span>
+        </div>
+        <label class="search">
+          <span class="sr-only">Search books</span>
+          <input id="search" type="search" placeholder="Search title, author, series…" autocomplete="off" />
+        </label>
+        <div class="arrange" role="group" aria-label="Arrange shelves">
+          <button type="button" data-arrange="year" class="active">Year</button>
+          <button type="button" data-arrange="author">Author</button>
+          <button type="button" data-arrange="series">Series</button>
+          <button type="button" data-arrange="genre">Genre</button>
+          <button type="button" data-arrange="rating">Rating</button>
+        </div>
+      </header>
+
+      <div id="crosshair" aria-hidden="true"></div>
+      <p id="prompt" hidden></p>
+      <p id="hint">Click to walk · WASD to move · mouse to look · click a cover to open it</p>
+
+      <aside id="results" hidden>
+        <h2>Matches</h2>
+        <ul id="result-list"></ul>
+      </aside>
+
+      <aside id="detail" hidden>
+        <button type="button" id="detail-close" aria-label="Close book">Close</button>
+        <img id="detail-cover" alt="" />
+        <div id="detail-generated" class="generated-cover" hidden></div>
+        <h2 id="detail-title"></h2>
+        <p id="detail-author"></p>
+        <dl>
+          <div><dt>Series</dt><dd id="detail-series"></dd></div>
+          <div><dt>Year read</dt><dd id="detail-year"></dd></div>
+          <div><dt>Finished</dt><dd id="detail-finished"></dd></div>
+          <div><dt>Rating</dt><dd id="detail-rating"></dd></div>
+          <div><dt>Genre / tags</dt><dd id="detail-genre"></dd></div>
+          <div><dt>Pages</dt><dd id="detail-pages"></dd></div>
+          <div><dt>Status</dt><dd id="detail-status"></dd></div>
+        </dl>
+        <p id="detail-notes"></p>
+      </aside>
+
+      <div id="touch" hidden>
+        <div id="stick" aria-label="Walk joystick"><div id="stick-knob"></div></div>
+        <button type="button" id="touch-open">Open book</button>
+      </div>
+
+      <div id="loading">
+        <p>Opening the shop…</p>
+      </div>
+    </div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

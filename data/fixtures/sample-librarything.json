@@ -1,0 +1,21 @@
+{
+  "2001": {
+    "books_id": "2001",
+    "title": "Project Hail Mary",
+    "primaryauthor": "Weir, Andy",
+    "authors": [{ "lf": "Weir, Andy", "fl": "Andy Weir", "role": "Author" }],
+    "tags": ["science fiction", "space"],
+    "collections": ["Your library", "Read"],
+    "originalisbn": "0593135202",
+    "isbn": { "0": "0593135202", "2": "9780593135204" },
+    "publication": "Ballantine Books (2021), Hardcover",
+    "date": "2021",
+    "pages": "476",
+    "rating": 5,
+    "dateread": "2026-03-02",
+    "datestarted": "2026-02-20",
+    "review": "Could not put it down.",
+    "genre": ["Fiction", "Science Fiction"],
+    "series": "Standalone"
+  }
+}

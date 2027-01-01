@@ -1,0 +1,72 @@
+{
+  "generatedAt": "2027-01-01T06:28:45.053Z",
+  "source": "reading-log",
+  "seededFromLog": 239,
+  "libraryThingRows": 0,
+  "shelved": 239,
+  "covers": {
+    "fetched": 0,
+    "cached": 219,
+    "generated": 20,
+    "skipped": 0,
+    "total": 239
+  },
+  "notes": [
+    "2026 screenshot list gives titles, and sometimes authors, but no finish dates or ratings.",
+    "2025 section records a yearly page total (21,089) and no per-book dates, ratings, or page counts.",
+    "2024 says 126 books were finished. The log names series highlights and says many nonfiction and classics are omitted.",
+    "Kingkiller Chronicle is marked dropped. The Name of the Wind stays shelved as read in 2024; later volumes are not listed as finished.",
+    "Still open: Jack Ryan, Left Behind, Discworld, X-Wing, Ringworld, Revolution Trilogy (Atkinson).",
+    "Classics named as done were added when the yearly lists did not already name them. Some plays may overlap collections already shelved."
+  ],
+  "unparsed": [
+    {
+      "section": "Finished in 2024",
+      "text": "Plus many nonfiction/classics (Schaeffer, Sire, Koukl, Lewis, Stott, Sowell, Descartes, Aristotle, etc.)",
+      "reason": "Authors are named, but individual titles are not. These books were not invented."
+    },
+    {
+      "section": "Series notes",
+      "text": "Dropped: Unorthodox Chronicles.",
+      "reason": "The log does not say which Unorthodox Chronicles books were finished, aside from Dead Man's Hand in the 2025 list."
+    },
+    {
+      "section": "Waiting for next book (watch list)",
+      "text": "Watch-list titles that are not yet released or not recorded as read.",
+      "reason": "Future books are not added to the shelves."
+    },
+    {
+      "section": "Goal: 150 Classics",
+      "text": "Full list text saved in classics-list.txt.",
+      "reason": "classics-list.txt was not attached, so the unread remainder of the 150 was not imported."
+    },
+    {
+      "section": "2027 plans (set 2026-12-31)",
+      "text": "- Must-reads: I, Robot (Asimov); History of the Peloponnesian War (Thucydides); Nicomachean Ethics (Aristotle); Democracy in America (Tocqueville).\n- Year goal: 27 for '27, reading 27 books from the A Mind for God classics list (classics-list.txt) in 2027. Chosen 2026-12-31. All four must-reads count (I, Robot is in the list's Asimov entry).\n- 27 for '27 progress: 0/27\n- Side goal: 12 sci-fi books",
+      "reason": "Plans, goals, and watch notes are not shelved as read or owned books."
+    }
+  ],
+  "missingAuthor": [],
+  "generatedCovers": [
+    "A Study of Shattered Spells",
+    "Birds",
+    "Champions of the Force",
+    "Communist Manifesto",
+    "Destiny's Way",
+    "Dominion",
+    "Founding Father",
+    "Frogs",
+    "Iliad",
+    "Implacable",
+    "Lies That Go Unchallenged in Popular Culture",
+    "Odyssey",
+    "On Revision",
+    "Relentless",
+    "Tactics",
+    "The Annals of America, Vol. 2",
+    "The Cardinal of the Kremlin",
+    "The Gift of Art",
+    "The Last Days of Socrates",
+    "TIME Super Mario special"
+  ]
+}
