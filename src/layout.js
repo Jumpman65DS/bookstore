@@ -4,7 +4,7 @@ const PER_BAY = COLS * ROWS;
 const COVER_W = 0.32;
 const COVER_H = 0.48;
 const GAP_X = 0.045;
-const GAP_Y = 0.055;
+const GAP_Y = 0.12;
 const BAY_PAD = 0.14;
 const BAY_LEN = COLS * COVER_W + (COLS - 1) * GAP_X + BAY_PAD * 2;
 const BAYS_PER_WALL = 5;
@@ -16,14 +16,20 @@ export function arrangeBooks(books, mode) {
   const groups = groupBooks(books, mode);
   const placements = [];
   const signs = [];
+  const dividers = [];
   let bay = 0;
   let slot = 0;
 
   for (const group of groups) {
-    if (slot !== 0) slot += 1;
-    if (slot >= PER_BAY) {
-      bay += 1;
-      slot = 0;
+    if (slot !== 0) {
+      const dividerSlot = slot;
+      slot += 1;
+      if (slot >= PER_BAY) {
+        bay += 1;
+        slot = 0;
+      } else {
+        dividers.push({ label: group.label, bay, slot: dividerSlot });
+      }
     }
     signs.push({ label: group.label, bay, slot });
     for (const book of group.books) {
@@ -31,7 +37,7 @@ export function arrangeBooks(books, mode) {
         bay += 1;
         slot = 0;
       }
-      placements.push(placeCover(book, bay, slot));
+      placements.push(placeCover(book, bay, slot, group.label));
       slot += 1;
     }
   }
@@ -76,13 +82,14 @@ export function arrangeBooks(books, mode) {
   return {
     placements,
     signs,
+    dividers,
     racks,
     shelves,
     colliders,
     bayCount,
     aisleCount,
     bounds,
-    start: { x: startAisle, z: 2.55, yaw: Math.PI },
+    start: { x: startAisle, z: 1.85, yaw: Math.PI },
   };
 }
 
@@ -157,11 +164,11 @@ function bayFrame(bay) {
 }
 
 function rowCenterY(row) {
-  const top = 1.86;
+  const top = 1.78;
   return top - row * (COVER_H + GAP_Y);
 }
 
-function placeCover(book, bay, slot) {
+function placeCover(book, bay, slot, section) {
   const frame = bayFrame(bay);
   const col = slot % COLS;
   const row = Math.floor(slot / COLS);
@@ -170,6 +177,7 @@ function placeCover(book, bay, slot) {
   const x = frame.rackX + frame.facing * (RACK_D / 2 + 0.03);
   return {
     book,
+    section,
     bay,
     slot,
     x,
@@ -199,9 +207,33 @@ function roomBounds(aisleCount, depth) {
 export function signPosition(sign) {
   const frame = bayFrame(sign.bay);
   const col = sign.slot % COLS;
+  const row = Math.floor(sign.slot / COLS);
   return {
     x: frame.rackX + frame.facing * (RACK_D / 2 + 0.06),
-    y: 2.16,
+    y: 2.22,
+    z: frame.z0 + BAY_PAD + col * (COVER_W + GAP_X) + COVER_W / 2,
+    facing: frame.facing,
+    row,
+  };
+}
+
+export function baySignPosition(bay) {
+  const frame = bayFrame(bay);
+  return {
+    x: frame.rackX + frame.facing * (RACK_D / 2 + 0.07),
+    y: 2.22,
+    z: frame.z0 + BAY_LEN / 2,
+    facing: frame.facing,
+  };
+}
+
+export function dividerPosition(divider) {
+  const frame = bayFrame(divider.bay);
+  const col = divider.slot % COLS;
+  const row = Math.floor(divider.slot / COLS);
+  return {
+    x: frame.rackX + frame.facing * (RACK_D / 2 + 0.05),
+    y: rowCenterY(row),
     z: frame.z0 + BAY_PAD + col * (COVER_W + GAP_X) + COVER_W / 2,
     facing: frame.facing,
   };

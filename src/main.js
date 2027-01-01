@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { arrangeBooks, signPosition } from "./layout.js";
+import { arrangeBooks, baySignPosition, dividerPosition } from "./layout.js";
 import { createCoverLibrary, makeGeneratedTexture } from "./covers.js";
+import { createInspector } from "./inspect.js";
 
 const canvas = document.querySelector("#scene");
 const loading = document.querySelector("#loading");
 const promptEl = document.querySelector("#prompt");
-const detail = document.querySelector("#detail");
 const results = document.querySelector("#results");
 const searchInput = document.querySelector("#search");
 const touchRoot = document.querySelector("#touch");
@@ -19,7 +19,7 @@ const state = {
   query: "",
   yaw: Math.PI,
   pitch: 0,
-  pos: new THREE.Vector3(1.7, 1.62, 1.25),
+  pos: new THREE.Vector3(1.7, 1.62, 1.85),
   keys: new Set(),
   stick: { x: 0, y: 0 },
   hover: null,
@@ -52,7 +52,10 @@ const shelfGroup = new THREE.Group();
 scene.add(shelfGroup);
 
 let coverMeshes = [];
+let coverGroups = [];
 let coverClock = 0;
+let inspector = null;
+let heldIndex = -1;
 
 init().catch((err) => {
   loading.querySelector("p").textContent = "The shop could not open.";
@@ -69,6 +72,14 @@ async function init() {
     touchRoot.hidden = false;
     document.querySelector("#hint").textContent = "Left stick to walk · drag to look · tap a cover to open it";
   }
+  inspector = createInspector({
+    storeCamera: camera,
+    onClosed() {
+      restoreHeldBook();
+      state.selected = null;
+      results.hidden = !state.query;
+    },
+  });
   rebuildStore();
   bindUi();
   loading.hidden = true;
@@ -80,6 +91,8 @@ function assetUrl(path) {
 }
 
 function rebuildStore() {
+  if (inspector?.isOpen()) inspector.close();
+  restoreHeldBook();
   state.layout = arrangeBooks(state.books, state.arrange);
   state.placements = state.layout.placements;
   buildRoom(state.layout.bounds);
@@ -212,25 +225,15 @@ function buildShelves(layout) {
     lip.position.set(shelf.x - shelf.facing * 0.01, shelf.y - 0.005, shelf.z);
     shelfGroup.add(lip);
   }
-  for (const sign of baySigns(layout.signs)) {
-    shelfGroup.add(makeSign(sign, signPosition(sign)));
+  for (const header of bayHeaders(state.placements)) {
+    shelfGroup.add(makeSign(header, baySignPosition(header.bay), 0.98, 0.2));
+  }
+  for (const divider of layout.dividers || []) {
+    shelfGroup.add(makeDivider(divider));
   }
 }
 
-function baySigns(signs) {
-  const byBay = new Map();
-  for (const sign of signs) {
-    if (!byBay.has(sign.bay)) byBay.set(sign.bay, []);
-    byBay.get(sign.bay).push(sign.label);
-  }
-  return [...byBay.entries()].map(([bay, labels]) => ({
-    bay: Number(bay),
-    slot: 1,
-    label: labels[0],
-  }));
-}
-
-function makeSign(sign, pos) {
+function makeSign(sign, pos, width = 0.72, height = 0.18) {
   const c = document.createElement("canvas");
   c.width = 512;
   c.height = 128;
@@ -241,15 +244,19 @@ function makeSign(sign, pos) {
   ctx.lineWidth = 8;
   ctx.strokeRect(6, 6, 500, 116);
   ctx.fillStyle = "#3b2a1c";
-  ctx.font = "bold 42px Georgia";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const label = sign.label.length > 22 ? sign.label.slice(0, 21) + "…" : sign.label;
+  const label = sign.label.length > 42 ? sign.label.slice(0, 41) + "…" : sign.label;
+  let fontSize = 52;
+  ctx.font = `bold ${fontSize}px Georgia`;
+  while (fontSize > 24 && ctx.measureText(label).width > 470) {
+    fontSize -= 2;
+    ctx.font = `bold ${fontSize}px Georgia`;
+  }
   ctx.fillText(label, 256, 68);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
+  const tex = crispTexture(c);
   const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.78, 0.2),
+    new THREE.PlaneGeometry(width, height),
     new THREE.MeshBasicMaterial({ map: tex }),
   );
   mesh.position.set(pos.x, pos.y, pos.z);
@@ -257,27 +264,124 @@ function makeSign(sign, pos) {
   return mesh;
 }
 
+function bayHeaders(placements) {
+  const byBay = new Map();
+  for (const item of placements) {
+    if (!byBay.has(item.bay)) byBay.set(item.bay, []);
+    const labels = byBay.get(item.bay);
+    const label = item.section || "";
+    if (label && !labels.includes(label)) labels.push(label);
+  }
+  return [...byBay.entries()].map(([bay, labels]) => ({
+    bay: Number(bay),
+    label: bayLabel(labels),
+  }));
+}
+
+function bayLabel(labels) {
+  if (!labels.length) return "";
+  if (labels.length <= 3) return labels.join(" · ");
+  return `${labels[0]} · ${labels[1]} +${labels.length - 2}`;
+}
+
+function crispTexture(canvasEl) {
+  const tex = new THREE.CanvasTexture(canvasEl);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  return tex;
+}
+
 function buildCovers(placements) {
+  coverGroups = [];
   placements.forEach((item, index) => {
+    const group = new THREE.Group();
+    group.position.set(item.x, item.y, item.z);
+    group.rotation.order = "YXZ";
+    group.rotation.y = item.facing > 0 ? Math.PI / 2 : -Math.PI / 2;
+    group.rotation.x = -0.16;
+
     const material = new THREE.MeshBasicMaterial({ toneMapped: false });
     covers.bind(item.book, material);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(item.width, item.height), material);
-    mesh.position.set(item.x, item.y, item.z);
-    mesh.rotation.order = "YXZ";
-    mesh.rotation.y = item.facing > 0 ? Math.PI / 2 : -Math.PI / 2;
-    mesh.rotation.x = -0.16;
     mesh.userData.placementIndex = index;
-    shelfGroup.add(mesh);
+    group.add(mesh);
     coverMeshes.push(mesh);
 
     const back = new THREE.Mesh(
-      new THREE.BoxGeometry(0.018, item.height * 0.98, item.width * 0.98),
+      new THREE.BoxGeometry(item.width * 0.98, item.height * 0.98, 0.014),
       new THREE.MeshStandardMaterial({ color: item.book.spineColor || "#6b4428", roughness: 0.8 }),
     );
-    back.position.set(item.x - item.facing * 0.012, item.y - 0.01, item.z);
-    back.rotation.x = -0.16;
-    shelfGroup.add(back);
+    back.position.z = -0.012;
+    group.add(back);
+    shelfGroup.add(group);
+    coverGroups.push(group);
+    shelfGroup.add(makeTag(item));
   });
+}
+
+function makeDivider(divider) {
+  const pos = dividerPosition(divider);
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 384;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#f4e6c8";
+  ctx.fillRect(0, 0, 128, 384);
+  ctx.strokeStyle = "#6b4428";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(6, 6, 116, 372);
+  ctx.fillStyle = "#3b2a1c";
+  ctx.font = "bold 28px Georgia";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const label = divider.label.length > 16 ? divider.label.slice(0, 15) + "…" : divider.label;
+  ctx.save();
+  ctx.translate(64, 192);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText(label, 0, 0, 340);
+  ctx.restore();
+  const tex = crispTexture(c);
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.12, 0.44),
+    new THREE.MeshBasicMaterial({ map: tex }),
+  );
+  mesh.position.set(pos.x, pos.y, pos.z);
+  mesh.rotation.y = pos.facing > 0 ? Math.PI / 2 : -Math.PI / 2;
+  return mesh;
+}
+
+function makeTag(item) {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 64;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#f7edd8";
+  ctx.fillRect(0, 0, 256, 64);
+  ctx.fillStyle = "#3b2a1c";
+  ctx.font = "bold 28px Georgia";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const label = tagText(item);
+  ctx.fillText(label.length > 18 ? label.slice(0, 17) + "…" : label, 128, 34, 236);
+  const tex = crispTexture(c);
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(item.width * 0.96, 0.062),
+    new THREE.MeshBasicMaterial({ map: tex }),
+  );
+  mesh.position.set(item.x + item.facing * 0.05, item.y - item.height / 2 - 0.045, item.z);
+  mesh.rotation.y = item.facing > 0 ? Math.PI / 2 : -Math.PI / 2;
+  return mesh;
+}
+
+function tagText(item) {
+  if (state.arrange === "year") {
+    if (item.book.status === "reading") return "Now reading";
+    if (item.book.status === "dropped") return "Set aside";
+    return item.book.yearRead ? String(item.book.yearRead) : "Year unknown";
+  }
+  return item.section || "";
 }
 
 function applySearch() {
@@ -320,54 +424,21 @@ function walkTo(item) {
 }
 
 function openBook(book) {
+  const index = state.placements.findIndex((item) => item.book.id === book.id);
+  const item = state.placements[index];
+  if (!item || !inspector) return;
+  if (document.pointerLockElement) document.exitPointerLock?.();
+  restoreHeldBook();
   state.selected = book;
-  detail.hidden = false;
-  document.querySelector("#detail-title").textContent = book.title;
-  document.querySelector("#detail-author").textContent = book.author || "Author unknown";
-  document.querySelector("#detail-series").textContent = book.series
-    ? `${book.series}${book.seriesIndex != null ? ` #${book.seriesIndex}` : ""}`
-    : "—";
-  document.querySelector("#detail-year").textContent = book.yearsRead?.length
-    ? book.yearsRead.join(", ")
-    : book.yearRead || "—";
-  document.querySelector("#detail-finished").textContent = book.dateFinished || "—";
-  document.querySelector("#detail-rating").textContent = book.rating != null ? `${book.rating} / 5` : "—";
-  const tags = [book.genre, ...(book.tags || [])].filter(Boolean);
-  document.querySelector("#detail-genre").textContent = tags.length ? tags.join(", ") : "—";
-  document.querySelector("#detail-pages").textContent = book.pageCount ? String(book.pageCount) : "—";
-  document.querySelector("#detail-status").textContent = statusLabel(book.status);
-  document.querySelector("#detail-notes").textContent = book.notes || "No notes in the log.";
-
-  const img = document.querySelector("#detail-cover");
-  const generated = document.querySelector("#detail-generated");
-  if (book.cover) {
-    generated.hidden = true;
-    img.hidden = false;
-    img.alt = `Cover of ${book.title}`;
-    img.src = assetUrl(book.cover);
-    img.onerror = () => {
-      img.hidden = true;
-      showGenerated(book);
-    };
-  } else {
-    img.hidden = true;
-    showGenerated(book);
-  }
+  heldIndex = index;
+  if (coverGroups[index]) coverGroups[index].visible = false;
+  results.hidden = true;
+  inspector.open(item);
 }
 
-function showGenerated(book) {
-  const generated = document.querySelector("#detail-generated");
-  generated.hidden = false;
-  generated.style.background = book.spineColor || "#6b4428";
-  generated.textContent = `${book.title}\n${book.author || ""}`;
-}
-
-function statusLabel(status) {
-  if (status === "reading") return "Currently reading";
-  if (status === "dropped") return "Set aside";
-  if (status === "owned") return "Owned";
-  if (status === "to-read") return "To read";
-  return "Read";
+function restoreHeldBook() {
+  if (heldIndex >= 0 && coverGroups[heldIndex]) coverGroups[heldIndex].visible = true;
+  heldIndex = -1;
 }
 
 function bindUi() {
@@ -382,10 +453,6 @@ function bindUi() {
     state.query = searchInput.value;
     applySearch();
   });
-  document.querySelector("#detail-close").addEventListener("click", () => {
-    detail.hidden = true;
-    state.selected = null;
-  });
   document.querySelector("#touch-open").addEventListener("click", () => {
     if (state.hover?.book) openBook(state.hover.book);
   });
@@ -396,9 +463,11 @@ function bindUi() {
       return;
     }
     if (e.key === "Escape") {
-      detail.hidden = true;
-      results.hidden = !state.query;
+      if (inspector?.isOpen()) inspector.close();
+      else results.hidden = !state.query;
+      return;
     }
+    if (inspector?.isOpen()) return;
     if (e.key === "/") {
       e.preventDefault();
       searchInput.focus();
@@ -409,7 +478,7 @@ function bindUi() {
   window.addEventListener("keyup", (e) => state.keys.delete(e.key.toLowerCase()));
 
   canvas.addEventListener("click", (e) => {
-    if (isTouch) return;
+    if (isTouch || inspector?.isOpen()) return;
     if (!state.locked) {
       canvas.requestPointerLock?.();
       return;
@@ -420,7 +489,7 @@ function bindUi() {
     state.locked = document.pointerLockElement === canvas;
   });
   document.addEventListener("mousemove", (e) => {
-    if (!state.locked) return;
+    if (!state.locked || inspector?.isOpen()) return;
     state.yaw -= e.movementX * 0.0022;
     state.pitch -= e.movementY * 0.0022;
     state.pitch = Math.max(-1.2, Math.min(1.2, state.pitch));
@@ -526,7 +595,8 @@ function raycastBook(clientX, clientY) {
 
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
-  updateMove(dt);
+  const inspecting = inspector?.isOpen();
+  if (!inspecting) updateMove(dt);
   camera.position.copy(state.pos);
   camera.rotation.order = "YXZ";
   camera.rotation.y = state.yaw;
@@ -538,15 +608,19 @@ function tick() {
     covers.update(camera, state.placements);
   }
 
-  const hover = raycastBook(window.innerWidth / 2, window.innerHeight / 2);
-  state.hover = hover?.book ? hover : null;
-  if (state.hover) {
-    promptEl.hidden = false;
-    promptEl.textContent = isTouch
-      ? state.hover.book.title
-      : `${state.hover.book.title} · click or E to open`;
-  } else if (promptEl.textContent !== "A quiet block. Nothing for sale.") {
+  if (inspecting) {
     promptEl.hidden = true;
+  } else {
+    const hover = raycastBook(window.innerWidth / 2, window.innerHeight / 2);
+    state.hover = hover?.book ? hover : null;
+    if (state.hover) {
+      promptEl.hidden = false;
+      promptEl.textContent = isTouch
+        ? state.hover.book.title
+        : `${state.hover.book.title} · click or E to open`;
+    } else if (promptEl.textContent !== "A quiet block. Nothing for sale.") {
+      promptEl.hidden = true;
+    }
   }
 
   renderer.render(scene, camera);

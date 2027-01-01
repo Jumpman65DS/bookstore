@@ -8,7 +8,7 @@ The shop is a static site. It builds to `dist/` and is published at https://jump
 
 - Walk the aisles on a computer with WASD and the mouse, or on a phone with the left stick and a drag to look.
 - Books face out on slanted wall racks, like video boxes, so covers are readable from the aisle. Far covers use a smaller texture. Walking closer loads a sharper cover. Books with no cover art get a generated cover with the title and author.
-- Open a book by walking up to it and clicking, pressing E, or tapping it. The card shows the cover, title, author, series, year read or finish date, rating, genre or tags, page count, and notes.
+- Open a book by walking up to it and clicking, pressing E, or tapping it. The book lifts off the shelf and turns in front of you, with the cover, spine, and page edges showing. Drag it to see the spine or back. The panel beside it lists the title, author, series, date read, rating, genre or tags, page count, and notes. Tap outside the book, use the close button, or press Esc to put it back.
 - Re-shelve the store by year read, author, series, genre, or rating. Aisle signs name each section.
 - Search by title, author, series, tag, or genre. Matches stay lit, and the result list walks you to the book.
 
@@ -82,8 +82,9 @@ To refresh the shelves after a new export:
 | Walk | WASD or arrow keys | Left stick |
 | Look | Mouse, after clicking the shop | Drag on the right side |
 | Open a book | Click, or E while looking at it | Tap the book, or Open book |
+| Turn a held book | Drag the book | Drag the book |
 | Search | Search box, or `/` | Search box |
-| Close | Esc | Close |
+| Put the book back | Esc, the close button, or a tap outside the book | Close button, or a tap outside the book |
 
 ## Notes on the reading log
 

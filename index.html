@@ -32,30 +32,31 @@
 
       <div id="crosshair" aria-hidden="true"></div>
       <p id="prompt" hidden></p>
-      <p id="hint">Click to walk · WASD to move · mouse to look · click a cover to open it</p>
+      <p id="hint">Click to walk · WASD to move · mouse to look · click a cover to take it down</p>
 
       <aside id="results" hidden>
         <h2>Matches</h2>
         <ul id="result-list"></ul>
       </aside>
 
-      <aside id="detail" hidden>
-        <button type="button" id="detail-close" aria-label="Close book">Close</button>
-        <img id="detail-cover" alt="" />
-        <div id="detail-generated" class="generated-cover" hidden></div>
-        <h2 id="detail-title"></h2>
-        <p id="detail-author"></p>
-        <dl>
-          <div><dt>Series</dt><dd id="detail-series"></dd></div>
-          <div><dt>Year read</dt><dd id="detail-year"></dd></div>
-          <div><dt>Finished</dt><dd id="detail-finished"></dd></div>
-          <div><dt>Rating</dt><dd id="detail-rating"></dd></div>
-          <div><dt>Genre / tags</dt><dd id="detail-genre"></dd></div>
-          <div><dt>Pages</dt><dd id="detail-pages"></dd></div>
-          <div><dt>Status</dt><dd id="detail-status"></dd></div>
-        </dl>
-        <p id="detail-notes"></p>
-      </aside>
+      <div id="inspect" hidden>
+        <div id="inspect-dim"></div>
+        <canvas id="inspect-canvas" aria-label="Book held up for a closer look"></canvas>
+        <aside id="inspect-panel">
+          <button type="button" id="detail-close" aria-label="Put the book back">×</button>
+          <h2 id="detail-title"></h2>
+          <p id="detail-author"></p>
+          <dl>
+            <div><dt>Series</dt><dd id="detail-series"></dd></div>
+            <div><dt>Date read</dt><dd id="detail-year"></dd></div>
+            <div><dt>Rating</dt><dd id="detail-rating"></dd></div>
+            <div><dt>Genre / tags</dt><dd id="detail-genre"></dd></div>
+            <div><dt>Pages</dt><dd id="detail-pages"></dd></div>
+          </dl>
+          <p id="detail-notes"></p>
+          <p class="inspect-hint">Drag the book to turn it</p>
+        </aside>
+      </div>
 
       <div id="touch" hidden>
         <div id="stick" aria-label="Walk joystick"><div id="stick-knob"></div></div>
