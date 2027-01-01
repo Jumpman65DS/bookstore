@@ -66,7 +66,7 @@ The site lives at https://jumpman65ds.github.io/bookstore/. Vite uses `base: "/b
 
 Pushes to `main` run `.github/workflows/pages.yml`. The workflow installs dependencies, checks the importer, builds the static site from the cached catalog, and deploys `dist/` to GitHub Pages.
 
-In the repository settings, Pages must use GitHub Actions as the source: **Settings → Pages → Build and deployment → Source → GitHub Actions**.
+Pages is published from **Settings → Pages → Build and deployment → Source → GitHub Actions**. A push to `main` rebuilds and redeploys the shop.
 
 To refresh the shelves after a new export:
 
