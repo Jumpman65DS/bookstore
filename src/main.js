@@ -225,7 +225,7 @@ function baySigns(signs) {
   }
   return [...byBay.entries()].map(([bay, labels]) => ({
     bay: Number(bay),
-    slot: 0,
+    slot: 1,
     label: labels[0],
   }));
 }
