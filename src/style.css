@@ -88,7 +88,7 @@ button, input { font: inherit; }
   border-radius: 14px;
   padding: 0.9rem;
 }
-#results h2, #inspect-panel h2 { margin: 0.2rem 0 0.4rem; font-size: 1.35rem; }
+#results h2 { margin: 0.2rem 0 0.4rem; font-size: 1.35rem; }
 
 #inspect {
   position: absolute;
@@ -115,25 +115,26 @@ button, input { font: inherit; }
   position: absolute;
   z-index: 2;
   top: 50%;
-  left: calc(50% + 0.7rem);
+  left: calc(50% + 0.45rem);
   right: auto;
-  width: min(19.25rem, calc(50vw - 2.4rem));
-  max-width: calc(100vw - 1.4rem);
-  max-height: min(32rem, calc(100vh - 2.4rem));
+  width: min(31rem, calc(50vw - 1rem));
+  max-width: calc(100vw - 1.2rem);
+  max-height: min(36rem, calc(100vh - 1.6rem));
   overflow: auto;
   transform: translateY(-50%);
   background:
     linear-gradient(180deg, rgba(74, 52, 34, 0.96), rgba(36, 26, 18, 0.96));
   border: 1px solid rgba(196, 164, 106, 0.5);
   border-radius: 16px;
-  padding: 1.05rem 1.1rem 0.95rem;
+  padding: 1.2rem 1.3rem 1.05rem;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32);
 }
+#results h2, #inspect-panel h2 { margin: 0.2rem 0 0.45rem; font-size: 1.62rem; line-height: 1.18; }
 #inspect-panel h2 { padding-right: 2.2rem; }
-#detail-author { margin: 0.15rem 0 0.2rem; opacity: 0.88; }
+#detail-author { margin: 0.15rem 0 0.2rem; opacity: 0.88; font-size: 1.05rem; }
 #detail-notes { margin: 0.2rem 0 0; line-height: 1.4; }
-#inspect-panel dl { display: grid; gap: 0.4rem; margin: 0.7rem 0; }
-#inspect-panel dl div { display: grid; grid-template-columns: 6.6rem 1fr; gap: 0.4rem; }
+#inspect-panel dl { display: grid; gap: 0.45rem; margin: 0.75rem 0; }
+#inspect-panel dl div { display: grid; grid-template-columns: 7.2rem 1fr; gap: 0.45rem; }
 #inspect-panel dt { opacity: 0.72; }
 #inspect-panel dd { margin: 0; }
 #detail-close {

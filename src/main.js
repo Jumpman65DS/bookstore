@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { arrangeBooks } from "./layout.js";
+import { arrangeBooks, BOOK_THICKNESS } from "./layout.js";
 import { createCoverLibrary, makeGeneratedTexture } from "./covers.js";
 import { createInspector } from "./inspect.js";
 
@@ -230,9 +230,29 @@ function buildShelves(layout) {
     mesh.position.set(rack.x, rack.h / 2 + 0.15, rack.z);
     shelfGroup.add(mesh);
   }
+  addLedges(layout.shelves || [], wood);
   for (const sign of layout.signs || []) {
     shelfGroup.add(makeSign(sign));
   }
+}
+
+function addLedges(ledges, wood) {
+  if (!ledges.length) return;
+  const mesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 0.026, 1),
+    wood,
+    ledges.length,
+  );
+  const dummy = new THREE.Object3D();
+  ledges.forEach((ledge, index) => {
+    dummy.position.set(ledge.x, ledge.y, ledge.z);
+    dummy.rotation.set(0, ledge.rotY, 0);
+    dummy.scale.set(ledge.length, 1, ledge.depth || 0.09);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(index, dummy.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  shelfGroup.add(mesh);
 }
 
 function makeSign(sign) {
@@ -295,6 +315,32 @@ function crispTexture(canvasEl) {
   return tex;
 }
 
+const pageEdgeMaterial = new THREE.MeshStandardMaterial({
+  map: pageEdgeTexture(),
+  roughness: 0.92,
+});
+
+function pageEdgeTexture() {
+  const canvasEl = document.createElement("canvas");
+  canvasEl.width = 32;
+  canvasEl.height = 64;
+  const ctx = canvasEl.getContext("2d");
+  ctx.fillStyle = "#f3ead4";
+  ctx.fillRect(0, 0, 32, 64);
+  ctx.fillStyle = "#e2d2b4";
+  for (let y = 1; y < 64; y += 3) ctx.fillRect(0, y, 32, 1);
+  const tex = crispTexture(canvasEl);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function bookBlockMaterials(book) {
+  const spine = new THREE.MeshStandardMaterial({ color: book.spineColor || "#6b4428", roughness: 0.72 });
+  const back = new THREE.MeshStandardMaterial({ color: book.spineColor || "#5c3b24", roughness: 0.8 });
+  return [pageEdgeMaterial, spine, pageEdgeMaterial, pageEdgeMaterial, back, back];
+}
+
 function buildCovers(placements) {
   coverGroups = [];
   placements.forEach((item, index) => {
@@ -311,14 +357,16 @@ function buildCovers(placements) {
     group.add(mesh);
     coverMeshes.push(mesh);
 
+    const thickness = item.thickness || BOOK_THICKNESS;
     const back = new THREE.Mesh(
-      new THREE.BoxGeometry(item.width * 0.98, item.height * 0.98, 0.014),
-      new THREE.MeshStandardMaterial({ color: item.book.spineColor || "#6b4428", roughness: 0.8 }),
+      new THREE.BoxGeometry(item.width * 0.98, item.height * 0.98, thickness),
+      bookBlockMaterials(item.book),
     );
-    back.position.z = -0.012;
+    back.position.z = -thickness / 2 - 0.002;
     group.add(back);
     group.userData.cover = mesh;
     group.userData.back = back;
+    group.userData.thickness = thickness;
     shelfGroup.add(group);
     coverGroups.push(group);
   });
@@ -356,8 +404,11 @@ function fitShelfCovers() {
     mesh.geometry.dispose();
     mesh.geometry = new THREE.PlaneGeometry(width, height);
     const back = group.userData.back;
+    const thickness = item.thickness || BOOK_THICKNESS;
     back.geometry.dispose();
-    back.geometry = new THREE.BoxGeometry(width * 0.98, height * 0.98, 0.014);
+    back.geometry = new THREE.BoxGeometry(width * 0.98, height * 0.98, thickness);
+    back.position.z = -thickness / 2 - 0.002;
+    group.userData.thickness = thickness;
     mesh.userData.fitKey = key;
   });
 }
@@ -716,7 +767,10 @@ function disposeGroup(group) {
     child.traverse?.((node) => {
       if (node.material) covers.unbind(node.material);
       node.geometry?.dispose?.();
-      if (node.material && !node.material.map) node.material.dispose?.();
+      const materials = Array.isArray(node.material) ? node.material : [node.material];
+      for (const material of materials) {
+        if (material && material !== pageEdgeMaterial && !material.map) material.dispose?.();
+      }
     });
   }
 }

@@ -61,8 +61,8 @@ export function createInspector({ storeCamera, onClosed }) {
       state.restScale = width < 520 ? 0.68 : 0.8;
     } else {
       camera.position.z = 2.05;
-      state.rest.set(width < 1100 ? -0.3 : -0.34, -0.02, 0);
-      state.restScale = width < 1100 ? 0.92 : 1.02;
+      state.rest.set(width < 1100 ? -0.42 : -0.46, -0.02, 0);
+      state.restScale = width < 1100 ? 0.9 : 1.02;
     }
   }
 

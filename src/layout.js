@@ -8,7 +8,10 @@ export function arrangeBooks(books, mode) {
 }
 
 function arrangeYearRoom(books) {
-  const bySection = groupBy(books, (book) => book.section || book.yearLabel || "Year unknown");
+  const bySection = groupBy(books, (book) => {
+    const section = book.section || book.yearLabel || "Year unknown";
+    return section === "Year unknown" ? "Year Unknown" : section;
+  });
   const room = emptyRoom();
 
   placeWall(room, bySection.get("2024") || [], {
@@ -64,16 +67,9 @@ function arrangeYearRoom(books) {
 
   placeFeatureTable(room, bySection.get("Currently reading") || []);
   placeAlcove(room, bySection.get("To Read") || [], "To Read", toReadAlcove());
-  placeAlcove(room, bySection.get("Year unknown") || [], "Year unknown", yearUnknownAlcove());
+  placeAlcove(room, bySection.get("Year Unknown") || [], "Year Unknown", yearUnknownAlcove());
 
-  room.signs.push(headerSign("2024", 3.3, HEADER_Y, 0.42, 0, 2.4));
-  room.signs.push(headerSign("2025", 9.35, HEADER_Y, 0.42, 0, 2.2));
-  room.signs.push(headerSign("2023", 0.42, HEADER_Y, 4.35, Math.PI / 2, 2.1));
-  room.signs.push(headerSign("2026", 12.18, HEADER_Y, 3.9, -Math.PI / 2, 2.1));
-  room.signs.push(headerSign("Before 2023", 6.3, HEADER_Y, 10.98, Math.PI, 3.2));
   room.signs.push(headerSign("Currently reading", 6.3, 1.58, 6.42, 0, 1.7));
-  room.signs.push(headerSign("To Read", 16.5, HEADER_Y, 3.68, 0, 2.2));
-  room.signs.push(headerSign("Year unknown", -3.3, HEADER_Y, 10.98, Math.PI, 2.2));
 
   return finishRoom(room, {
     minX: -6.7,
@@ -148,6 +144,7 @@ function placeWall(room, books, wall) {
   });
   room.racks.push(wallRack(wall, length));
   room.colliders.push(wallCollider(wall, length));
+  addBaySigns(room, wall, length);
 }
 
 function placeFeatureTable(room, books) {
@@ -257,6 +254,9 @@ function groupedSlots() {
   return slots;
 }
 
+// Wall covers are about 0.24 wide, treated as a 6 inch book, so 1 inch is 0.04.
+export const BOOK_THICKNESS = 0.04;
+
 function placeBook(book, section, place) {
   const nx = Math.sin(place.rotY);
   const nz = Math.cos(place.rotY);
@@ -268,12 +268,25 @@ function placeBook(book, section, place) {
     z: place.z,
     width: place.width,
     height: place.height,
+    thickness: BOOK_THICKNESS,
     rotY: place.rotY,
     facing: nx >= 0 ? 1 : -1,
     standX: place.x + nx * 1.25,
     standZ: place.z + nz * 1.25,
     yaw: place.rotY,
   };
+}
+
+function addBaySigns(room, wall, length) {
+  const bayCount = Math.max(1, Math.ceil(length / 3.7));
+  for (let i = 0; i < bayCount; i++) {
+    const from = wall.from + (length * i) / bayCount;
+    const to = wall.from + (length * (i + 1)) / bayCount;
+    const mid = (from + to) / 2;
+    const x = (wall.axis === "x" ? mid : wall.fixed) + Math.sin(wall.rotY) * 0.22;
+    const z = (wall.axis === "z" ? mid : wall.fixed) + Math.cos(wall.rotY) * 0.22;
+    room.signs.push(headerSign(wall.label, x, HEADER_Y, z, wall.rotY, Math.min(2.3, (to - from) * 0.62)));
+  }
 }
 
 function wallRack(wall, length) {
@@ -340,7 +353,7 @@ function finishRoom(room, spec) {
     signs: room.signs,
     dividers: [],
     racks: room.racks,
-    shelves: [],
+    shelves: ledgesFromPlacements(room.placements),
     tables: room.tables,
     colliders: room.colliders,
     bayCount: room.signs.length,
@@ -349,6 +362,36 @@ function finishRoom(room, spec) {
     start: spec.start,
     wallH: WALL_H,
   };
+}
+
+function ledgesFromPlacements(placements) {
+  const rows = new Map();
+  for (const item of placements) {
+    if (item.section === "Currently reading") continue;
+    const along = Math.abs(Math.sin(item.rotY)) > 0.5 ? item.z : item.x;
+    const wall = Math.abs(Math.sin(item.rotY)) > 0.5 ? item.x.toFixed(2) : item.z.toFixed(2);
+    const key = `${item.rotY.toFixed(3)}|${wall}|${item.y.toFixed(2)}`;
+    const row = rows.get(key) || { rotY: item.rotY, y: item.y, height: item.height, min: along, max: along, x: item.x, z: item.z };
+    row.min = Math.min(row.min, along - item.width / 2);
+    row.max = Math.max(row.max, along + item.width / 2);
+    row.height = Math.max(row.height, item.height);
+    rows.set(key, row);
+  }
+  const frontLip = 0.052;
+  const depth = frontLip + BOOK_THICKNESS + 0.012;
+  const shift = frontLip - depth / 2;
+  return [...rows.values()].map((row) => {
+    const mid = (row.min + row.max) / 2;
+    const side = Math.abs(Math.sin(row.rotY)) > 0.5;
+    return {
+      x: side ? row.x + Math.sin(row.rotY) * shift : mid,
+      y: row.y - row.height / 2 - 0.02,
+      z: side ? mid : row.z + Math.cos(row.rotY) * shift,
+      rotY: row.rotY,
+      length: row.max - row.min + 0.08,
+      depth,
+    };
+  });
 }
 
 function groupBy(books, keyFn) {
@@ -384,7 +427,7 @@ function uniqueCatalogBooks(books) {
 }
 
 function sectionRank(book) {
-  const order = ["Currently reading", "2026", "2025", "2024", "2023", "Before 2023", "Year unknown", "To Read"];
+  const order = ["Currently reading", "2026", "2025", "2024", "2023", "Before 2023", "Year Unknown", "Year unknown", "To Read"];
   const index = order.indexOf(book.section || book.yearLabel || "");
   return index === -1 ? 50 : index;
 }
