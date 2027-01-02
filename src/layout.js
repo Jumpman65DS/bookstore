@@ -74,7 +74,15 @@ function arrangeYearRoom(books) {
   placeAlcove(room, bySection.get("To Read") || [], "To Read", toReadAlcove());
   placeAlcove(room, bySection.get("Year Unknown") || [], "Year Unknown", yearUnknownAlcove());
 
-  room.signs.push(headerSign("Currently reading", 6.3, 1.58, 6.42, 0, 1.7));
+  room.signs.push({
+    label: "Currently reading",
+    x: 6.3,
+    y: 2.08,
+    z: 5.55,
+    rotY: 0,
+    width: 1.28,
+    height: 0.18,
+  });
 
   return finishRoom(room, {
     minX: -6.7,
@@ -151,7 +159,7 @@ function placeWall(room, books, wall) {
   });
   room.racks.push(wallRack(wall, length));
   room.colliders.push(wallCollider(wall, length));
-  addBaySigns(room, wall, length);
+  addPanelSign(room, wall, length);
 }
 
 function placeFeatureTable(room, books) {
@@ -284,16 +292,11 @@ function placeBook(book, section, place) {
   };
 }
 
-function addBaySigns(room, wall, length) {
-  const bayCount = Math.max(1, Math.ceil(length / 3.7));
-  for (let i = 0; i < bayCount; i++) {
-    const from = wall.from + (length * i) / bayCount;
-    const to = wall.from + (length * (i + 1)) / bayCount;
-    const mid = (from + to) / 2;
-    const x = (wall.axis === "x" ? mid : wall.fixed) + Math.sin(wall.rotY) * 0.22;
-    const z = (wall.axis === "z" ? mid : wall.fixed) + Math.cos(wall.rotY) * 0.22;
-    room.signs.push(headerSign(wall.label, x, HEADER_Y, z, wall.rotY, Math.min(2.3, (to - from) * 0.62)));
-  }
+function addPanelSign(room, wall, length) {
+  const mid = (wall.from + wall.to) / 2;
+  const x = (wall.axis === "x" ? mid : wall.fixed) + Math.sin(wall.rotY) * 0.22;
+  const z = (wall.axis === "z" ? mid : wall.fixed) + Math.cos(wall.rotY) * 0.22;
+  room.signs.push(headerSign(wall.label, x, HEADER_Y, z, wall.rotY, Math.min(2.4, Math.max(1.4, length * 0.36))));
 }
 
 function wallRack(wall, length) {
@@ -377,7 +380,7 @@ function ledgesFromPlacements(placements) {
     if (item.section === "Currently reading") continue;
     const along = Math.abs(Math.sin(item.rotY)) > 0.5 ? item.z : item.x;
     const wall = Math.abs(Math.sin(item.rotY)) > 0.5 ? item.x.toFixed(2) : item.z.toFixed(2);
-    const key = `${item.rotY.toFixed(3)}|${wall}|${item.y.toFixed(2)}`;
+    const key = `${item.section}|${item.rotY.toFixed(3)}|${wall}|${item.y.toFixed(3)}`;
     const row = rows.get(key) || { rotY: item.rotY, y: item.y, height: item.height, min: along, max: along, x: item.x, z: item.z };
     row.min = Math.min(row.min, along - item.width / 2);
     row.max = Math.max(row.max, along + item.width / 2);
