@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseReadingLogFile } from "./parse-reading-log.mjs";
-import { importLibraryThingFile, includeLibraryThingBook, mergeCatalogs } from "./import-librarything.mjs";
+import { importLibraryThingFile } from "./import-librarything.mjs";
+import { parseYearLists } from "./parse-year-lists.mjs";
+import { matchYearEntries } from "./match-years.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -18,8 +19,6 @@ assert.equal(hobbit.yearRead, 2024);
 assert.equal(hobbit.pageCount, 300);
 assert.ok(hobbit.tags.includes("fantasy"));
 assert.equal(hobbit.notes, "A warm reread.\n\nComfort read");
-const wish = tsv.books.find((book) => book.title === "Unowned Wish");
-assert.equal(includeLibraryThingBook(wish), false);
 const dune = tsv.books.find((book) => book.title === "Dune");
 assert.equal(dune.status, "reading");
 
@@ -29,21 +28,43 @@ assert.equal(json.books[0].author, "Andy Weir");
 assert.equal(json.books[0].isbn, "9780593135204");
 assert.equal(json.books[0].rating, 5);
 assert.equal(json.books[0].dateFinished, "2026-03-02");
-assert.equal(json.books[0].genre, "Fiction");
+assert.equal(json.books[0].genre, "Science Fiction");
 
-const log = parseReadingLogFile(join(root, "data/reading-log.md"));
-assert.ok(log.books.length > 150, `expected a substantial seed, got ${log.books.length}`);
-assert.ok(log.books.some((book) => book.title === "Dune" && book.status === "reading"));
-assert.ok(log.books.some((book) => book.title === "Out Law" && book.dateFinished === "2026-10-26"));
-assert.ok(log.books.some((book) => book.title === "The Eye of the World"));
-assert.ok(log.books.some((book) => book.title === "Battle Ground"));
-assert.ok(log.books.some((book) => book.title === "Bacchae"));
-assert.ok(log.books.some((book) => book.title === "Poetics"));
-assert.ok(log.unparsed.some((item) => /nonfiction/i.test(item.text)));
+const exported = importLibraryThingFile(join(root, "data/librarything/librarything.json"));
+assert.equal(exported.books.length, 1612);
+assert.ok(exported.books.filter((book) => book.isbn).length > 1200);
+assert.equal(exported.books.filter((book) => (book.collections || []).includes("Currently reading")).length, 4);
+assert.equal(exported.books.filter((book) => book.status === "to-read").length, 575);
+assert.ok(exported.books.filter((book) => book.status === "read").length < 1000);
 
-const merged = mergeCatalogs({ libraryThingBooks: tsv.books, logBooks: log.books, mode: "merge" });
-assert.ok(merged.books.some((book) => book.title === "The Hobbit" && book.source === "librarything"));
-assert.ok(!merged.books.some((book) => book.title === "Unowned Wish"));
-assert.ok(merged.books.some((book) => book.title === "Project Hail Mary"));
+const years = parseYearLists({
+  yearsDir: join(root, "data/years"),
+  readingLogPath: join(root, "data/reading-log.md"),
+});
+const counts = {};
+for (const entry of years) counts[entry.year] = (counts[entry.year] || 0) + 1;
+assert.equal(years.length, 525);
+assert.equal(counts["Before 2023"], 224);
+assert.equal(counts["2023"], 27);
+assert.equal(counts["2024"], 126);
+assert.equal(counts["2025"], 53);
+assert.equal(counts["2026"], 95);
 
-console.log(`ok: ${log.books.length} log books, importer fixtures passed`);
+const { matched, unmatched } = matchYearEntries(years, exported.books);
+assert.ok(matched.filter((row) => row.book).length > 470, "expected most year-list entries to match");
+assert.ok(unmatched.length < 40, `too many unmatched year entries: ${unmatched.length}`);
+
+const postmodern = matched.find((row) => row.entry.title === "The Postmodern Pilgrim's Progress");
+assert.equal(postmodern?.book?.libraryThingId, "281181196");
+
+const republic2023 = matched.find((row) => row.entry.year === "2023" && row.entry.title === "The Republic");
+const republic2026 = matched.find((row) => row.entry.year === "2026" && row.entry.title === "The Republic");
+assert.ok(republic2023?.book && republic2026?.book);
+assert.equal(republic2023.book.id, republic2026.book.id);
+
+const ender2024 = matched.find((row) => row.entry.year === "2024" && /Ender's Game/.test(row.entry.title));
+const ender2026 = matched.find((row) => row.entry.year === "2026" && /Ender's Game/.test(row.entry.title));
+assert.ok(ender2024?.book && ender2026?.book);
+assert.equal(ender2024.book.id, ender2026.book.id);
+
+console.log(`ok: ${exported.books.length} LibraryThing books, ${years.length} year-list entries, ${unmatched.length} unmatched`);

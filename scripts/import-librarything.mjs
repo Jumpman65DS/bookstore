@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import { hashColor, normalizeTitle, slugId } from "./bibliography.mjs";
+import { decodeEntities } from "./match-years.mjs";
 
 const HEADER_ALIASES = {
   "book id": "bookId",
@@ -40,6 +41,9 @@ const HEADER_ALIASES = {
   series: "series",
   genre: "genre",
   subjects: "subjects",
+  subject: "subjects",
+  languages: "languages",
+  language: "languages",
 };
 
 export function findLibraryThingExports(dir) {
@@ -49,17 +53,19 @@ export function findLibraryThingExports(dir) {
   } catch {
     return [];
   }
-  return names
+  const files = names
     .filter((name) => !name.startsWith("."))
     .map((name) => join(dir, name))
     .filter((path) => statSync(path).isFile())
     .filter((path) => [".json", ".tsv", ".txt", ".csv", ".tab"].includes(extname(path).toLowerCase()))
     .sort();
+  const json = files.filter((path) => extname(path).toLowerCase() === ".json");
+  return json.length ? json : files;
 }
 
 export function importLibraryThingFile(path) {
   const raw = readFileSync(path);
-  const text = stripBom(raw.toString("utf8"));
+  const text = stripBom(decodeExport(raw));
   const ext = extname(path).toLowerCase();
   if (ext === ".json" || text.trim().startsWith("{") || text.trim().startsWith("[")) {
     return importLibraryThingJson(JSON.parse(text), path);
@@ -121,16 +127,15 @@ function flattenJson(row) {
   if (row.privatecomment && !row["Private Comment"]) out["Private Comment"] = row.privatecomment;
   if (row.publication && !row.Publication) out.Publication = row.publication;
   if (row.series && !row.Series) out.Series = Array.isArray(row.series) ? row.series.join("; ") : row.series;
+  if (row.language && !row.Languages) out.Languages = Array.isArray(row.language) ? row.language.join(", ") : row.language;
+  if (row.subject && !row.Subjects) out.Subjects = flattenSubjects(row.subject);
   if (row.tags && !row.Tags) out.Tags = Array.isArray(row.tags) ? row.tags.join(", ") : row.tags;
   if (row.collections && !row.Collections) out.Collections = Array.isArray(row.collections) ? row.collections.join(", ") : row.collections;
   if (row.genre && !row.Genre) out.Genre = Array.isArray(row.genre) ? row.genre.join(", ") : row.genre;
   if (row.isbn && !row.ISBN) {
-    if (typeof row.isbn === "object") {
-      out.ISBN = row.isbn["2"] || row.isbn["0"] || Object.values(row.isbn)[0] || "";
-      out.ISBNs = Object.values(row.isbn).join(", ");
-    } else {
-      out.ISBN = row.isbn;
-    }
+    const isbnValues = isbnValuesOf(row.isbn);
+    out.ISBN = isbnValues.find((item) => item.replace(/[^0-9Xx]/g, "").length === 13) || isbnValues[0] || "";
+    out.ISBNs = isbnValues.join(", ");
   }
   if (row.originalisbn && !out.ISBN) out.ISBN = row.originalisbn;
   if (Array.isArray(row.authors) && !out["Primary Author"]) {
@@ -146,8 +151,8 @@ function normalizeRecord(row, sourcePath) {
     const alias = HEADER_ALIASES[String(key).trim().toLowerCase()];
     if (alias && (mapped[alias] == null || mapped[alias] === "")) mapped[alias] = value;
   }
-  const title = cleanText(mapped.title);
-  const author = displayAuthor(cleanText(mapped.author));
+  const title = cleanText(decodeEntities(mapped.title));
+  const author = displayAuthor(cleanText(decodeEntities(mapped.author)));
   const isbn = pickIsbn(mapped.isbn, mapped.isbns);
   const tags = splitList(mapped.tags);
   const collections = splitList(mapped.collections);
@@ -162,13 +167,15 @@ function normalizeRecord(row, sourcePath) {
     .filter(Boolean)
     .join("\n\n");
   const status = statusFromCollections(collections, dateFinished);
-  const series = cleanText(mapped.series);
+  const seriesList = splitSeries(mapped.series);
+  const series = pickSeries(seriesList, title);
   return {
     id: mapped.bookId ? `lt-${cleanText(mapped.bookId)}` : slugId(title, author),
     libraryThingId: cleanText(mapped.bookId) || null,
     title,
     author,
     series,
+    seriesList,
     seriesIndex: null,
     yearRead,
     yearsRead: yearRead ? [yearRead] : [],
@@ -176,10 +183,13 @@ function normalizeRecord(row, sourcePath) {
     dateFinished,
     rating,
     tags,
-    genre: genreList[0] || "",
+    genre: pickGenre(genreList, splitList(mapped.subjects)),
+    languages: splitList(mapped.languages),
+    subjects: splitList(mapped.subjects),
     pageCount,
     notes,
     isbn,
+    isbns: isbnList(mapped.isbn, mapped.isbns),
     publication: cleanText(mapped.publication),
     status,
     collections,
@@ -193,20 +203,15 @@ function normalizeRecord(row, sourcePath) {
 }
 
 function statusFromCollections(collections, dateFinished) {
-  const joined = collections.join(" | ").toLowerCase();
-  if (joined.includes("currently reading")) return "reading";
-  if (dateFinished || joined.includes("read")) return "read";
-  if (joined.includes("to read") || joined.includes("wishlist")) return "to-read";
+  const names = collections.map((item) => item.toLowerCase());
+  if (names.some((item) => item.includes("currently reading"))) return "reading";
+  if (names.some((item) => item.includes("unread") || item.includes("wishlist") || item.includes("to read"))) return "to-read";
+  if (dateFinished || names.some((item) => item === "read" || item.includes("read but unowned") || item.includes("owned and read"))) return "read";
   return "owned";
 }
 
-export function includeLibraryThingBook(book) {
-  const collections = (book.collections || []).map((c) => c.toLowerCase());
-  const owned = collections.some((c) => c.includes("your library") || c === "library");
-  const read = book.status === "read" || book.status === "reading" || Boolean(book.dateFinished);
-  const wishlistOnly = book.status === "to-read" && !owned;
-  if (wishlistOnly) return false;
-  return owned || read || book.status === "owned" || collections.length === 0;
+export function includeLibraryThingBook() {
+  return true;
 }
 
 function displayAuthor(author) {
@@ -219,11 +224,15 @@ function displayAuthor(author) {
   return author;
 }
 
-function pickIsbn(isbn, isbns) {
-  const candidates = `${isbn || ""},${isbns || ""}`
+function isbnList(isbn, isbns) {
+  return [...new Set(`${isbn || ""},${isbns || ""}`
     .split(/[,|]/)
     .map((part) => part.replace(/[^0-9Xx]/g, ""))
-    .filter((part) => part.length === 10 || part.length === 13);
+    .filter((part) => part.length === 10 || part.length === 13))];
+}
+
+function pickIsbn(isbn, isbns) {
+  const candidates = isbnList(isbn, isbns);
   const isbn13 = candidates.find((part) => part.length === 13);
   return isbn13 || candidates[0] || "";
 }
@@ -267,6 +276,56 @@ function cleanText(value) {
 
 function stripBom(text) {
   return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+}
+
+function decodeExport(raw) {
+  const utf8 = raw.toString("utf8");
+  if (!utf8.includes("\uFFFD")) return utf8;
+  return raw.toString("latin1");
+}
+
+function isbnValuesOf(isbn) {
+  if (!isbn) return [];
+  if (Array.isArray(isbn)) return isbn.map(String).filter(Boolean);
+  if (typeof isbn === "object") return Object.values(isbn).flat().map(String).filter(Boolean);
+  return [String(isbn)];
+}
+
+function flattenSubjects(subject) {
+  if (!subject) return "";
+  if (Array.isArray(subject)) {
+    return subject.flat(3).map((item) => (item && typeof item === "object" ? item.wording || item.name || "" : item)).flat().filter(Boolean).join(", ");
+  }
+  return String(subject);
+}
+
+function splitSeries(value) {
+  if (Array.isArray(value)) return value.map((item) => cleanText(decodeEntities(item))).filter(Boolean);
+  return String(value || "")
+    .split(/;/)
+    .map((item) => cleanText(decodeEntities(item)))
+    .filter(Boolean);
+}
+
+function pickSeries(seriesList, title) {
+  if (!seriesList.length) return "";
+  const ascii = seriesList.filter((item) => /^[\x20-\x7E’']+$/.test(item));
+  const pool = ascii.length ? ascii : seriesList;
+  const titleNorm = normalizeTitle(title);
+  const titled = pool.find((item) => titleNorm.includes(normalizeTitle(item)));
+  return titled || pool.slice().sort((a, b) => a.length - b.length)[0];
+}
+
+function pickGenre(genres, subjects) {
+  const text = [...genres, ...subjects].join(" ").toLowerCase();
+  if (/science fiction|sci-fi/.test(text)) return "Science Fiction";
+  if (/fantasy/.test(text)) return "Fantasy";
+  if (/mystery|detective|thriller/.test(text)) return "Mystery";
+  if (/history|historical/.test(text)) return "History";
+  if (/philosoph/.test(text)) return "Philosophy";
+  if (/religion|christian|theology|spiritual/.test(text)) return "Religion";
+  if (/classic/.test(text)) return "Classics";
+  return genres[0] || "";
 }
 
 function detectDelimiter(headerLine) {

@@ -21,11 +21,12 @@ export async function fetchCovers(books, { coverDir, cachePath, overridesPath, o
   let generated = 0;
   let skipped = 0;
 
+  const pending = [];
   for (const book of books) {
     const key = cacheKey(book);
     const dest = join(coverDir, `${safeFile(book.id)}.jpg`);
-    const cachedHit = cache[key];
-    const override = overrides[book.id] || overrides[book.title] || null;
+    const cachedHit = cache[key] || cache[legacyCacheKey(book)];
+    const override = findOverride(overrides, book);
 
     if (cachedHit?.file && cachedHit.version === COVER_VERSION && existsSync(join(coverDir, cachedHit.file)) && !overrideChanged(cachedHit, override)) {
       applyCover(book, cachedHit);
@@ -47,54 +48,66 @@ export async function fetchCovers(books, { coverDir, cachePath, overridesPath, o
       }
       continue;
     }
+    pending.push({ book, key, dest, cachedHit, override });
+  }
 
-    try {
-      const found = await lookupCover(book, override);
-      await sleep(delayMs);
-      if (found?.url) {
-        const temp = `${dest}.part`;
-        await downloadCover(found.url, temp, dest);
-        const record = {
-          version: COVER_VERSION,
-          file: `${safeFile(book.id)}.jpg`,
-          source: found.source,
-          size: found.size || "L",
-          language: found.language || "eng",
-          openLibraryKey: found.key || null,
-          coverId: found.coverId || null,
-          matchedTitle: found.title || null,
-          matchedAuthor: found.author || null,
-          publisher: found.publisher || null,
-          isbn: found.isbn || null,
-          override: override ? overrideToken(override) : null,
-        };
-        if (!book.author && found.author) book.author = found.author;
-        if (!book.pageCount && found.pages) book.pageCount = found.pages;
-        if (found.isbn) book.isbn = found.isbn;
-        if (!book.genre && found.genre) book.genre = found.genre;
-        cache[key] = record;
-        applyCover(book, record);
-        fetched++;
-        console.log(`Cover ${fetched}: ${book.title} ← ${record.source} ${record.matchedTitle || ""} ${record.isbn || ""}`.trim());
-      } else {
-        cache[key] = { version: COVER_VERSION, missing: true, override: override ? overrideToken(override) : null };
-        book.cover = null;
-        book.coverSource = "generated";
-        generated++;
-        console.log(`No cover: ${book.title}`);
-      }
-    } catch (err) {
-      console.warn(`Cover lookup failed for ${book.title}: ${err.message}`);
-      if (cachedHit?.file && existsSync(join(coverDir, cachedHit.file)) && cachedHit.language === "eng") {
-        applyCover(book, cachedHit);
-        cached++;
-      } else {
-        book.cover = null;
-        book.coverSource = "generated";
-        generated++;
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(8, pending.length) }, async () => {
+    while (cursor < pending.length) {
+      const job = pending[cursor++];
+      const { book, key, dest, cachedHit, override } = job;
+      try {
+        const found = await lookupCover(book, override);
+        await sleep(delayMs);
+        if (found?.url) {
+          const temp = `${dest}.part`;
+          await downloadCover(found.url, temp, dest);
+          const record = {
+            version: COVER_VERSION,
+            file: `${safeFile(book.id)}.jpg`,
+            source: found.source,
+            size: found.size || "L",
+            language: found.language || "eng",
+            openLibraryKey: found.key || null,
+            coverId: found.coverId || null,
+            matchedTitle: found.title || null,
+            matchedAuthor: found.author || null,
+            publisher: found.publisher || null,
+            isbn: found.isbn || book.isbn || null,
+            override: override ? overrideToken(override) : null,
+          };
+          if (!book.author && found.author) book.author = found.author;
+          if (!book.pageCount && found.pages) book.pageCount = found.pages;
+          if (!book.isbn && found.isbn) book.isbn = found.isbn;
+          if (!book.genre && found.genre) book.genre = found.genre;
+          cache[key] = record;
+          applyCover(book, record);
+          fetched++;
+          if (fetched % 25 === 0) {
+            writeFileSync(cachePath, JSON.stringify(cache, null, 2));
+            console.log(`Cover ${fetched}/${pending.length}: ${book.title} ← ${record.source}`);
+          }
+        } else {
+          cache[key] = { version: COVER_VERSION, missing: true, override: override ? overrideToken(override) : null };
+          book.cover = null;
+          book.coverSource = "generated";
+          generated++;
+          console.log(`No cover: ${book.title}`);
+        }
+      } catch (err) {
+        console.warn(`Cover lookup failed for ${book.title}: ${err.message}`);
+        if (cachedHit?.file && existsSync(join(coverDir, cachedHit.file))) {
+          applyCover(book, cachedHit);
+          cached++;
+        } else {
+          book.cover = null;
+          book.coverSource = "generated";
+          generated++;
+        }
       }
     }
-  }
+  });
+  await Promise.all(workers);
 
   writeFileSync(cachePath, JSON.stringify(cache, null, 2));
   return { fetched, cached, generated, skipped, total: books.length };
@@ -126,6 +139,11 @@ async function lookupCover(book, override) {
   if (override?.isbn) {
     const pinned = await coverFromIsbn(override.isbn, "override");
     if (pinned && await usableCoverUrl(pinned.url)) return pinned;
+  }
+
+  for (const isbn of bookIsbns(book)) {
+    const byIsbn = await coverFromIsbn(isbn, "openlibrary-isbn");
+    if (byIsbn?.url) return byIsbn;
   }
 
   const english = await lookupEnglishOpenLibrary(book);
@@ -367,9 +385,10 @@ async function coverFromIsbn(isbn, source) {
   const ol = await firstCoverUrl([
     `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg?default=false`,
   ]);
-  if (ol) return { url: ol, source, language: "eng", isbn, title: null };
+  if (ol) return { url: ol, source: source === "override" ? "override" : "openlibrary-isbn", language: "eng", isbn, title: null };
   const google = await googleCoverFromIsbn(isbn);
-  return google && await usableCoverUrl(google.url) ? { ...google, source } : null;
+  if (google && await usableCoverUrl(google.url)) return { ...google, source: source === "override" ? "override" : "google-books-isbn" };
+  return null;
 }
 
 async function usableCoverUrl(url) {
@@ -621,8 +640,33 @@ function loadOverrides(path) {
   }
 }
 
+function bookIsbns(book) {
+  const ids = [...(book.isbns || []), book.isbn].filter(Boolean);
+  return [...new Set(ids)];
+}
+
 function cacheKey(book) {
+  return book.id || legacyCacheKey(book);
+}
+
+function legacyCacheKey(book) {
   return [book.isbn || "", book.searchTitle || book.title, book.author || ""].join("|").toLowerCase();
+}
+
+function findOverride(overrides, book) {
+  return overrides[book.id]
+    || overrides[book.catalogId]
+    || overrides[book.title]
+    || overrides[slugHint(book)]
+    || null;
+}
+
+function slugHint(book) {
+  return `${book.searchTitle || book.title}-${book.author || ""}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 80);
 }
 
 function safeFile(id) {

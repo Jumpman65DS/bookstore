@@ -435,6 +435,7 @@ export function createInspector({ storeCamera, onClosed }) {
   }
 
   function dateRead(book) {
+    if (book.yearLabel) return book.yearLabel;
     if (book.dateFinished) return formatDate(book.dateFinished);
     if (book.yearsRead?.length) return book.yearsRead.join(", ");
     if (book.yearRead) return String(book.yearRead);

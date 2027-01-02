@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { arrangeBooks, baySignPosition, dividerPosition } from "./layout.js";
+import { arrangeBooks } from "./layout.js";
 import { createCoverLibrary, makeGeneratedTexture } from "./covers.js";
 import { createInspector } from "./inspect.js";
 
@@ -67,10 +67,13 @@ async function init() {
   if (!res.ok) throw new Error("books.json missing");
   const payload = await res.json();
   state.books = payload.books || [];
-  document.querySelector("#book-count").textContent = `${state.books.length} books on the shelves`;
+  const unique = new Set(state.books.map((book) => book.catalogId || book.id)).size;
+  document.querySelector("#book-count").textContent = `${state.books.length} copies · ${unique} books`;
   if (isTouch) {
     touchRoot.hidden = false;
     document.querySelector("#hint").textContent = "Left stick to walk · drag to look · tap a cover to open it";
+  } else {
+    document.querySelector("#hint").textContent = "Click to walk · WASD to move · mouse to look · click a cover to take it down";
   }
   inspector = createInspector({
     storeCamera: camera,
@@ -116,37 +119,48 @@ function buildRoom(bounds) {
     new THREE.MeshStandardMaterial({ map: woodTexture("#8a5a34", "#6d4528"), roughness: 0.85 }),
   );
   floor.rotation.x = -Math.PI / 2;
-  floor.position.set(bounds.width / 2, 0, bounds.depth / 2);
+  floor.position.set((bounds.minX + bounds.maxX) / 2, 0, (bounds.minZ + bounds.maxZ) / 2);
   room.add(floor);
 
   const wallMat = new THREE.MeshStandardMaterial({ color: "#e7d7c1", roughness: 0.92 });
-  const wallH = 3.2;
-  addWall(bounds.width / 2, wallH / 2, 0, bounds.width + 1, wallH, wallMat);
-  addWall(bounds.width / 2, wallH / 2, bounds.depth, bounds.width + 1, wallH, wallMat);
-  addSideWall(0, wallH / 2, bounds.depth / 2, bounds.depth + 1, wallH, wallMat);
-  addSideWall(bounds.width, wallH / 2, bounds.depth / 2, bounds.depth + 1, wallH, wallMat);
+  const wallH = state.layout.wallH || 3.7;
+  addWall((bounds.minX + bounds.maxX) / 2, wallH / 2, bounds.minZ, bounds.width + 0.3, wallH, wallMat);
+  addWall((bounds.minX + bounds.maxX) / 2, wallH / 2, bounds.maxZ, bounds.width + 0.3, wallH, wallMat);
+  addSideWall(bounds.minX, wallH / 2, (bounds.minZ + bounds.maxZ) / 2, bounds.depth + 0.3, wallH, wallMat);
+  addSideWall(bounds.maxX, wallH / 2, (bounds.minZ + bounds.maxZ) / 2, bounds.depth + 0.3, wallH, wallMat);
+  addSideWall(0, wallH / 2, 3.2, 6.1, wallH, wallMat);
+  addSideWall(12.6, wallH / 2, 3.3, 6.3, wallH, wallMat);
+  addWall(16.45, wallH / 2, 3.25, 6.5, wallH, wallMat);
+  addSideWall(19.6, wallH / 2, 7.3, 8.1, wallH, wallMat);
+  addWall(-3.35, wallH / 2, 6.38, 6.3, wallH, wallMat);
+  addSideWall(-6.6, wallH / 2, 8.85, 5.0, wallH, wallMat);
 
   const ceiling = new THREE.Mesh(
     new THREE.PlaneGeometry(bounds.width + 1, bounds.depth + 1),
     new THREE.MeshStandardMaterial({ color: "#f3eadc", roughness: 1 }),
   );
   ceiling.rotation.x = Math.PI / 2;
-  ceiling.position.set(bounds.width / 2, wallH, bounds.depth / 2);
+  ceiling.position.set((bounds.minX + bounds.maxX) / 2, wallH, (bounds.minZ + bounds.maxZ) / 2);
   room.add(ceiling);
 
-  const counter = new THREE.Mesh(
-    new THREE.BoxGeometry(1.6, 0.95, 0.7),
-    new THREE.MeshStandardMaterial({ color: "#5c3b24", roughness: 0.7 }),
-  );
-  counter.position.set(Math.min(bounds.width - 1.5, bounds.maxX - 1.2), 0.48, 1.05);
-  room.add(counter);
+  for (const table of state.layout.tables || []) {
+    const top = new THREE.Mesh(
+      new THREE.BoxGeometry(table.w, 0.08, table.d),
+      new THREE.MeshStandardMaterial({ color: "#6b4428", roughness: 0.62 }),
+    );
+    top.position.set(table.x, table.h, table.z);
+    room.add(top);
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(table.w * 0.72, table.h - 0.04, table.d * 0.62),
+      new THREE.MeshStandardMaterial({ color: "#5c3b24", roughness: 0.74 }),
+    );
+    base.position.set(table.x, (table.h - 0.04) / 2, table.z);
+    room.add(base);
+  }
 
-  addQuestionBlock(0.85, 2.15, 1.7);
-  addPipe(bounds.width - 0.7, 0, bounds.depth - 1.2);
-  addNook(bounds.width - 1.6, bounds.depth - 1.4);
-
-  scene.fog.far = Math.max(24, bounds.depth + 8);
-  camera.far = Math.max(60, bounds.depth + 20);
+  scene.fog.near = 16;
+  scene.fog.far = 46;
+  camera.far = 90;
   camera.updateProjectionMatrix();
 }
 
@@ -213,54 +227,42 @@ function buildShelves(layout) {
   const wood = new THREE.MeshStandardMaterial({ map: woodTexture("#7a4b2a", "#5c371e"), roughness: 0.75 });
   for (const rack of layout.racks) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(rack.w, rack.h, rack.d), wood);
-    mesh.position.set(rack.x, rack.h / 2, rack.z);
+    mesh.position.set(rack.x, rack.h / 2 + 0.15, rack.z);
     shelfGroup.add(mesh);
   }
-  for (const shelf of layout.shelves) {
-    const board = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.028, shelf.d), wood);
-    board.position.set(shelf.x - shelf.facing * 0.05, shelf.y - 0.02, shelf.z);
-    board.rotation.z = shelf.facing > 0 ? -0.18 : 0.18;
-    shelfGroup.add(board);
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.035, shelf.d), wood);
-    lip.position.set(shelf.x - shelf.facing * 0.01, shelf.y - 0.005, shelf.z);
-    shelfGroup.add(lip);
-  }
-  for (const header of bayHeaders(state.placements)) {
-    shelfGroup.add(makeSign(header, baySignPosition(header.bay), 0.98, 0.2));
-  }
-  for (const divider of layout.dividers || []) {
-    shelfGroup.add(makeDivider(divider));
+  for (const sign of layout.signs || []) {
+    shelfGroup.add(makeSign(sign));
   }
 }
 
-function makeSign(sign, pos, width = 0.72, height = 0.18) {
+function makeSign(sign) {
   const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 128;
+  c.width = 1024;
+  c.height = 192;
   const ctx = c.getContext("2d");
   ctx.fillStyle = "#f4e6c8";
-  ctx.fillRect(0, 0, 512, 128);
+  ctx.fillRect(0, 0, 1024, 192);
   ctx.strokeStyle = "#6b4428";
-  ctx.lineWidth = 8;
-  ctx.strokeRect(6, 6, 500, 116);
+  ctx.lineWidth = 10;
+  ctx.strokeRect(8, 8, 1008, 176);
   ctx.fillStyle = "#3b2a1c";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const label = sign.label.length > 42 ? sign.label.slice(0, 41) + "…" : sign.label;
-  let fontSize = 52;
+  let fontSize = 84;
   ctx.font = `bold ${fontSize}px Georgia`;
-  while (fontSize > 24 && ctx.measureText(label).width > 470) {
+  while (fontSize > 28 && ctx.measureText(label).width > 960) {
     fontSize -= 2;
     ctx.font = `bold ${fontSize}px Georgia`;
   }
-  ctx.fillText(label, 256, 68);
+  ctx.fillText(label, 512, 102);
   const tex = crispTexture(c);
   const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(width, height),
+    new THREE.PlaneGeometry(sign.width || 1.2, sign.height || 0.22),
     new THREE.MeshBasicMaterial({ map: tex }),
   );
-  mesh.position.set(pos.x, pos.y, pos.z);
-  mesh.rotation.y = pos.facing > 0 ? Math.PI / 2 : -Math.PI / 2;
+  mesh.position.set(sign.x, sign.y, sign.z);
+  mesh.rotation.y = sign.rotY || 0;
   return mesh;
 }
 
@@ -299,8 +301,8 @@ function buildCovers(placements) {
     const group = new THREE.Group();
     group.position.set(item.x, item.y, item.z);
     group.rotation.order = "YXZ";
-    group.rotation.y = item.facing > 0 ? Math.PI / 2 : -Math.PI / 2;
-    group.rotation.x = -0.16;
+    group.rotation.y = item.rotY || 0;
+    group.rotation.x = item.section === "Currently reading" ? -0.18 : -0.04;
 
     const material = new THREE.MeshBasicMaterial({ toneMapped: false });
     covers.bind(item.book, material);
@@ -319,15 +321,29 @@ function buildCovers(placements) {
     group.userData.back = back;
     shelfGroup.add(group);
     coverGroups.push(group);
-    shelfGroup.add(makeTag(item));
+  });
+  cullShelfCopies();
+}
+
+function cullShelfCopies() {
+  const limit = isTouch ? 18 : 24;
+  state.placements.forEach((item, index) => {
+    const group = coverGroups[index];
+    if (!group) return;
+    const dx = item.x - camera.position.x;
+    const dz = item.z - camera.position.z;
+    group.visible = (dx * dx + dz * dz) < limit * limit && index !== heldIndex;
   });
 }
 
 function fitShelfCovers() {
   state.placements.forEach((item, index) => {
     const group = coverGroups[index];
-    if (!group?.userData.cover) return;
-    const aspect = covers.aspect(item.book.id) || 2 / 3;
+    if (!group?.userData.cover || !group.visible) return;
+    const dx = item.x - camera.position.x;
+    const dz = item.z - camera.position.z;
+    if (dx * dx + dz * dz > 100) return;
+    const aspect = covers.aspect(item.book.catalogId || item.book.id) || 2 / 3;
     let height = item.height;
     let width = height * aspect;
     if (width > item.width) {
@@ -402,9 +418,7 @@ function makeTag(item) {
 
 function tagText(item) {
   if (state.arrange === "year") {
-    if (item.book.status === "reading") return "Now reading";
-    if (item.book.status === "dropped") return "Set aside";
-    return item.book.yearRead ? String(item.book.yearRead) : "Year unknown";
+    return item.book.section || item.book.yearLabel || (item.book.yearRead ? String(item.book.yearRead) : "Year unknown");
   }
   return item.section || "";
 }
@@ -416,7 +430,7 @@ function applySearch() {
     const hay = `${item.book.title} ${item.book.author} ${item.book.series} ${(item.book.tags || []).join(" ")} ${item.book.genre}`.toLowerCase();
     const hit = !q || hay.includes(q);
     if (q && hit) matches.push(item);
-    covers.setDim(item.book.id, hit ? 1 : 0.32);
+    covers.setDim(item.book.catalogId || item.book.id, hit ? 1 : 0.32);
   });
 
   const list = document.querySelector("#result-list");
@@ -608,8 +622,9 @@ function raycastBook(clientX, clientY) {
   const ndc = new THREE.Vector2((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
   const ray = new THREE.Raycaster();
   ray.setFromCamera(ndc, camera);
-  const hits = ray.intersectObjects(coverMeshes, false);
-  if (hits.length && hits[0].distance < 5.5) {
+  const nearby = coverMeshes.filter((mesh, index) => coverGroups[index]?.visible);
+  const hits = ray.intersectObjects(nearby, false);
+  if (hits.length && hits[0].distance < 7.5) {
     const index = hits[0].object.userData.placementIndex;
     return state.placements[index] || null;
   }
@@ -628,10 +643,11 @@ function tick() {
   camera.rotation.x = state.pitch;
 
   coverClock += dt;
-  if (coverClock > 0.12) {
+  if (coverClock > 0.16) {
     coverClock = 0;
     covers.update(camera, state.placements);
     fitShelfCovers();
+    cullShelfCopies();
   }
 
   if (inspecting) {

@@ -6,9 +6,9 @@ const HIGH = 512;
 const MAX_HIGH = 22;
 const MAX_MID = 70;
 const MAX_BYTES = 42 * 1024 * 1024;
-const LOAD_DISTANCE = 9.5;
-const HIGH_DISTANCE = 3.1;
-const MID_DISTANCE = 7.2;
+const LOAD_DISTANCE = 14;
+const HIGH_DISTANCE = 3.4;
+const MID_DISTANCE = 8.4;
 
 export function createCoverLibrary() {
   const entries = new Map();
@@ -16,8 +16,13 @@ export function createCoverLibrary() {
   let active = 0;
   let bytes = 0;
 
+  function coverKey(book) {
+    return book.catalogId || book.id;
+  }
+
   function ensure(book) {
-    if (entries.has(book.id)) return entries.get(book.id);
+    const key = coverKey(book);
+    if (entries.has(key)) return entries.get(key);
     const placeholder = makeGeneratedTexture(book, MID, Math.round(MID * 1.5));
     const entry = {
       book,
@@ -31,7 +36,7 @@ export function createCoverLibrary() {
       materials: new Set(),
     };
     bytes += entry.bytes;
-    entries.set(book.id, entry);
+    entries.set(key, entry);
     return entry;
   }
 
@@ -62,6 +67,7 @@ export function createCoverLibrary() {
 
     for (const { item, dist } of ranked) {
       const entry = ensure(item.book);
+      if (dist > 24) continue;
       if (item.book.cover && !entry.image && !entry.loading && dist < LOAD_DISTANCE) {
         if (entry.failed && entry.retryAt && performance.now() < entry.retryAt) continue;
         entry.failed = false;
@@ -139,19 +145,20 @@ export function createCoverLibrary() {
   }
 
   function enforceBudget(ranked) {
-    const high = ranked.filter(({ item }) => entries.get(item.book.id)?.tier === "high");
+    const keyOf = (item) => item.book.catalogId || item.book.id;
+    const high = ranked.filter(({ item }) => entries.get(keyOf(item))?.tier === "high");
     for (let i = MAX_HIGH; i < high.length; i++) {
-      const entry = entries.get(high[i].item.book.id);
+      const entry = entries.get(keyOf(high[i].item));
       if (entry) setTier(entry, "mid");
     }
-    const mid = ranked.filter(({ item }) => entries.get(item.book.id)?.tier === "mid");
+    const mid = ranked.filter(({ item }) => entries.get(keyOf(item))?.tier === "mid");
     for (let i = MAX_MID; i < mid.length; i++) {
-      const entry = entries.get(mid[i].item.book.id);
+      const entry = entries.get(keyOf(mid[i].item));
       if (entry) setTier(entry, "low");
     }
     if (bytes <= MAX_BYTES) return;
     for (let i = ranked.length - 1; i >= 0 && bytes > MAX_BYTES; i--) {
-      const entry = entries.get(ranked[i].item.book.id);
+      const entry = entries.get(keyOf(ranked[i].item));
       if (!entry || entry.tier === "placeholder" || entry.tier === "low") continue;
       setTier(entry, entry.tier === "high" ? "mid" : "low");
     }
