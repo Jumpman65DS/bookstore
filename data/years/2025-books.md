@@ -1,0 +1,7 @@
+# 2025 books read (53, complete, in reading order oldest to newest, from cover screenshots Joel shared 2027-01-01)
+Cursor's Fury; Captain's Fury; Princeps' Fury; Saving Leonardo (Nancy Pearcey); First Lord's Fury; Dead Man's Hand (James J. Butcher); Rainbow Six (Clancy); The Complete Fairy Tales (George MacDonald); Dark Force Rising (Zahn); The Last Command (Zahn)
+Jedi Search (Kevin J. Anderson); Dark Apprentice; In the Steps of Saint Paul (Peter Walker); The Epic of Gilgamesh; Dominion (Tom Holland); Champions of the Force; That Hideous Strength (Lewis); The Complete Father Brown Stories (Chesterton); Finding Truth (Nancy Pearcey); Left Behind
+The Gift of Art (Gene Edward Veith); The Humor Code; The Aeronaut's Windlass; The Olympian Affair; The Hitchhiker's Guide to the Galaxy; The Restaurant at the End of the Universe; Life, the Universe and Everything; So Long, and Thanks for All the Fish; Mostly Harmless; And Another Thing... (Eoin Colfer)
+Tribulation Force; The Colour of Magic; The Iliad (Fagles); The Odyssey (Fagles); The Light Fantastic; Equal Rites; Mort; Sourcery; The Hunt for Red October; Patriot Games
+The Cardinal of the Kremlin; Save the Cat!; Clear and Present Danger; Warriorborn; The Sum of All Fears; Without Remorse; Debt of Honor; The Oresteia (Aeschylus); The 7 Habits of Highly Effective People; 6 Rules Every Man Must Break
+Christian Reflections (Lewis); The Three Theban Plays (Sophocles); Making Shapely Fiction

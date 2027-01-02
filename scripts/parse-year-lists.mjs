@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { expandAuthor, lookupTitle } from "./bibliography.mjs";
-import { parseReadingLogFile } from "./parse-reading-log.mjs";
 
 const TITLE_ALIASES = {
   "foundation and empire": "Foundation and Empire",
@@ -39,21 +38,14 @@ export function parseYearLists({ yearsDir, readingLogPath }) {
   entries.push(...parsePre2023(readFileSync(`${yearsDir}/pre-2023-books.md`, "utf8")));
   entries.push(...parseProseYear(readFileSync(`${yearsDir}/2023-books.md`, "utf8"), "2023"));
   entries.push(...parseProseYear(readFileSync(`${yearsDir}/2024-books.md`, "utf8"), "2024"));
-  const log = parseReadingLogFile(readingLogPath);
-  for (const book of log.books.filter((item) => item.yearRead === 2025)) {
-    const alias = TITLE_ALIASES[normalizeLoose(book.title)];
-    entries.push({
-      year: "2025",
-      title: alias || book.title,
-      author: book.author || "",
-      series: book.series || "",
-      pageCount: book.pageCount || null,
-      searchTitle: alias || book.searchTitle || book.title,
-      source: "reading-log.md#2025",
-    });
-  }
+  entries.push(...parseProseYear(readFileSync(`${yearsDir}/2025-books.md`, "utf8"), "2025"));
   entries.push(...parse2026(readFileSync(`${yearsDir}/2026-books.md`, "utf8")));
-  return entries;
+  const order = new Map();
+  return entries.map((entry) => {
+    const listOrder = order.get(entry.year) || 0;
+    order.set(entry.year, listOrder + 1);
+    return { ...entry, listOrder };
+  });
 }
 
 function parsePre2023(markdown) {

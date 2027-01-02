@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2027-01-02T03:13:26.064Z",
+  "generatedAt": "2027-01-02T04:05:04.899Z",
   "source": "librarything+years",
   "libraryThingRows": 1614,
   "yearListEntries": 525,
-  "matchedYearEntries": 498,
+  "matchedYearEntries": 499,
   "unmatchedYearEntries": [
     {
       "year": "Before 2023",
@@ -62,18 +62,8 @@
     },
     {
       "year": "2024",
-      "title": "A Rulebook for Arguments",
-      "author": "Anthony Weston"
-    },
-    {
-      "year": "2024",
-      "title": "Free Will and Determinism: A Dialogue",
-      "author": "Clifford Williams"
-    },
-    {
-      "year": "2024",
-      "title": "Meditations on First Philosophy",
-      "author": "Descartes"
+      "title": "Arcanum Unbounded",
+      "author": "Brandon Sanderson"
     },
     {
       "year": "2024",
@@ -87,13 +77,18 @@
     },
     {
       "year": "2024",
-      "title": "Arcanum Unbounded",
-      "author": "Brandon Sanderson"
+      "title": "A Rulebook for Arguments",
+      "author": "Anthony Weston"
     },
     {
-      "year": "2025",
-      "title": "In the Steps of St. Paul",
-      "author": "H. V. Morton"
+      "year": "2024",
+      "title": "Free Will and Determinism: A Dialogue",
+      "author": "Clifford Williams"
+    },
+    {
+      "year": "2024",
+      "title": "Meditations on First Philosophy",
+      "author": "Descartes"
     },
     {
       "year": "2025",
@@ -141,7 +136,7 @@
       "author": "Randy Alcorn"
     }
   ],
-  "shelved": 1659,
+  "shelved": 1658,
   "sections": {
     "2023": 27,
     "2024": 126,
@@ -149,17 +144,17 @@
     "2026": 95,
     "Currently reading": 7,
     "Before 2023": 224,
-    "Year unknown": 446,
+    "Year unknown": 445,
     "To Read": 681
   },
   "covers": {
     "fetched": 0,
-    "cached": 1257,
+    "cached": 1256,
     "generated": 384,
     "skipped": 384,
-    "total": 1641,
-    "real": 1257,
-    "unique": 1641
+    "total": 1640,
+    "real": 1256,
+    "unique": 1640
   },
   "generatedCoverTitles": [
     "The Serpent's Shadow (The Kane Chronicles Book 3)",
@@ -212,6 +207,21 @@
     "{ [ THE HERO OF AGES (MISTBORN TRILOGY #03) ] }",
     "The Everlasting Man (Image D18",
     "God in the Dock: Essays on Theology and Ethics by C.S. Lewis (1970-08-02)",
+    "The Alloy of Law: A Mistborn Novel (The Mistborn Saga, 4)",
+    "Yumi and the Nightmare Painter: A Cosmere Novel (Secret Projects)",
+    "Tress of the Emerald Sea: A Cosmere Novel (Secret Projects)",
+    "The Sunlit Man: A Cosmere Novel (Secret Projects)",
+    "The Bands of Mourning (Mistborn) Hardcover - January 26, 2016",
+    "The Lost Metal: A Mistborn Novel (The Mistborn Saga, 7)",
+    "Starsight (The Skyward Series Book 2)",
+    "The Rithmatist[RITHMATIST][Hardcover",
+    "The Rose Weapon (The Fire Beast Series)",
+    "The Shadow Rising: Book Four of 'The Wheel of Time' by Jordan, Robert (October 2, 2012) Paperback",
+    "Babylon Bee Guide to Gender (Babylon Bee Guides)",
+    "Towers of Midnight: Book Thirteen of The Wheel of Time",
+    "A Memory of Light (Wheel of Time, Book 14) (Wheel of Time, 14)",
+    "Shepherds for Sale: How Evangelical Leaders Traded the Truth for a Leftist Agenda",
+    "The Elements of Style Publisher: Penguin Press HC, The",
     "Turn Coat (The Dresden Files, Book 11)",
     "Changes (The Dresden Files, Book 12)",
     "Ghost Story (The Dresden Files, Book 13)",
@@ -222,27 +232,12 @@
     "Confucius: The Analects (Chinese Binding)",
     "The Emperor's Soul - The 10th Anniversary Special Edition",
     "Street Smarts: Using Questions to Answer Christianity's Toughest Challenges",
-    "Shepherds for Sale: How Evangelical Leaders Traded the Truth for a Leftist Agenda",
-    "The Elements of Style Publisher: Penguin Press HC, The",
-    "The Rose Weapon (The Fire Beast Series)",
-    "The Shadow Rising: Book Four of 'The Wheel of Time' by Jordan, Robert (October 2, 2012) Paperback",
-    "Babylon Bee Guide to Gender (Babylon Bee Guides)",
-    "Towers of Midnight: Book Thirteen of The Wheel of Time",
-    "A Memory of Light (Wheel of Time, Book 14) (Wheel of Time, 14)",
-    "The Alloy of Law: A Mistborn Novel (The Mistborn Saga, 4)",
-    "Yumi and the Nightmare Painter: A Cosmere Novel (Secret Projects)",
-    "Tress of the Emerald Sea: A Cosmere Novel (Secret Projects)",
-    "The Sunlit Man: A Cosmere Novel (Secret Projects)",
-    "The Bands of Mourning (Mistborn) Hardcover - January 26, 2016",
-    "The Lost Metal: A Mistborn Novel (The Mistborn Saga, 7)",
-    "Starsight (The Skyward Series Book 2)",
-    "The Rithmatist[RITHMATIST][Hardcover",
     "Saving Leonardo: A Call to Resist the Secular Assault on Mind, Morals, and Meaning",
-    "The Cardinal of the Kremlin",
     "Left Behind (Volume 1 of the Left Behind Series)",
-    "Tribulation Force (Left Behind No. 2) [Unabridged] 1st (first) edition Text Only",
     "The gift of art: The place of the arts in Scripture",
+    "Tribulation Force (Left Behind No. 2) [Unabridged] 1st (first) edition Text Only",
     "Equal Rites: A Discworld Novel (Witches, 1)",
+    "The Cardinal of the Kremlin",
     "Save The Cat! The Last Book on Screenwriting You'll Ever Need",
     "The Oresteia: Agamemnon; The Libation Bearers; The Eumenides",
     "The Weight of Glory by Lewis, C. S. (2013) Paperback",

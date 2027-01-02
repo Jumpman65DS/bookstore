@@ -23,6 +23,7 @@ function arrangeYearRoom(books) {
     rotY: 0,
     cover: { w: 0.24, h: 0.36, gapX: 0.03, gapY: 0.05 },
     rows: 6,
+    readingOrder: true,
   });
   placeWall(room, bySection.get("2025") || [], {
     label: "2025",
@@ -33,6 +34,7 @@ function arrangeYearRoom(books) {
     rotY: 0,
     cover: { w: 0.24, h: 0.36, gapX: 0.035, gapY: 0.055 },
     rows: 6,
+    readingOrder: true,
   });
   placeWall(room, bySection.get("2023") || [], {
     label: "2023",
@@ -43,6 +45,7 @@ function arrangeYearRoom(books) {
     rotY: Math.PI / 2,
     cover: { w: 0.26, h: 0.39, gapX: 0.04, gapY: 0.06 },
     rows: 5,
+    readingOrder: true,
   });
   placeWall(room, bySection.get("2026") || [], {
     label: "2026",
@@ -53,6 +56,7 @@ function arrangeYearRoom(books) {
     rotY: -Math.PI / 2,
     cover: { w: 0.23, h: 0.345, gapX: 0.03, gapY: 0.05 },
     rows: 6,
+    readingOrder: true,
   });
   placeWall(room, bySection.get("Before 2023") || [], {
     label: "Before 2023",
@@ -63,6 +67,7 @@ function arrangeYearRoom(books) {
     rotY: Math.PI,
     cover: { w: 0.22, h: 0.33, gapX: 0.025, gapY: 0.045 },
     rows: 6,
+    readingOrder: true,
   });
 
   placeFeatureTable(room, bySection.get("Currently reading") || []);
@@ -131,10 +136,12 @@ function placeWall(room, books, wall) {
   const start = wall.from + (length - used) / 2 + pitchX / 2;
   const topY = 2.92;
   const width = Math.min(wall.cover.w, pitchX - 0.018);
+  const leftToRight = wall.axis === "x" ? Math.cos(wall.rotY) >= 0 : Math.sin(wall.rotY) < 0;
   books.forEach((book, index) => {
     const col = index % cols;
     const row = Math.floor(index / cols);
-    const along = start + col * pitchX;
+    const slot = wall.readingOrder && !leftToRight ? cols - 1 - col : col;
+    const along = start + slot * pitchX;
     const y = topY - row * pitchY;
     const x = (wall.axis === "x" ? along : wall.fixed) + Math.sin(wall.rotY) * 0.14;
     const z = (wall.axis === "z" ? along : wall.fixed) + Math.cos(wall.rotY) * 0.14;
@@ -401,7 +408,10 @@ function groupBy(books, keyFn) {
     if (!map.has(key)) map.set(key, []);
     map.get(key).push(book);
   }
-  for (const list of map.values()) list.sort(compareBooks);
+  for (const list of map.values()) {
+    if (list.some((book) => book.listOrder != null)) list.sort((a, b) => a.listOrder - b.listOrder);
+    else list.sort(compareBooks);
+  }
   return map;
 }
 

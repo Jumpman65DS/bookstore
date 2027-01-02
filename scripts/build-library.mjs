@@ -154,6 +154,7 @@ function yearCopy(row, counts) {
     status: "read",
     listTitle: entry.title,
     listAuthor: entry.author || "",
+    listOrder: entry.listOrder,
   };
 }
 

@@ -49,6 +49,10 @@ assert.equal(counts["2023"], 27);
 assert.equal(counts["2024"], 126);
 assert.equal(counts["2025"], 53);
 assert.equal(counts["2026"], 95);
+assert.equal(years.find((entry) => entry.year === "2024")?.title, "The Alloy of Law");
+assert.equal(years.find((entry) => entry.year === "2025")?.title, "Cursor's Fury");
+assert.equal(years.find((entry) => entry.year === "2025" && entry.listOrder === 4)?.title, "First Lord's Fury");
+assert.equal(years.filter((entry) => entry.year === "2025").at(-1)?.title, "Making Shapely Fiction");
 
 const { matched, unmatched } = matchYearEntries(years, exported.books);
 assert.ok(matched.filter((row) => row.book).length > 470, "expected most year-list entries to match");
